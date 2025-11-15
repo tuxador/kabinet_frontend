@@ -1,0 +1,88 @@
+import { createApp } from 'vue'  // Vue core
+import { createPinia } from 'pinia'  // State management
+import { createRouter, createWebHistory } from 'vue-router'  // Client-side routing
+import { Icon } from '@iconify/vue'  // Icon component for MDI icons
+import axios from 'axios'  // HTTP client for API calls
+import { useAuthStore } from './stores/auth'  // Fixed: Import the auth store for guard
+
+import App from './App.vue'  // Root component
+import './style.css'  // Global styles (Tailwind, etc.)
+
+// Views (pages)
+import AppointmentsList from './views/AppointmentsList.vue'  // Default dashboard (/)
+import PatientList from './views/PatientList.vue'  // /patients
+import PatientDetail from './views/PatientDetail.vue'  // /patient/:id
+import Login from './views/Login.vue'  // /login
+import UserProfile from './views/UserProfile.vue'  // /profile
+
+// Router configuration
+const router = createRouter({
+  history: createWebHistory(),  // Use HTML5 history mode
+  routes: [
+    { path: '/', name: 'Appointments', component: AppointmentsList },  // Default route
+    { path: '/patients', name: 'Patients', component: PatientList },
+    { path: '/patient/:id', name: 'PatientDetail', component: PatientDetail },  // Dynamic ID
+    { path: '/login', name: 'Login', component: Login },
+    { path: '/profile', name: 'Profile', component: UserProfile },
+    { path: '/:pathMatch(.*)*', redirect: '/' }  // Catch-all redirect to home
+  ]
+})
+
+// Axios global setup for API calls
+// Base URL points to your FastAPI backend
+axios.defaults.baseURL = 'http://localhost:8000'
+// Request interceptor: Add JWT token to headers if available
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('access_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
+// Response interceptor: Handle 401 (unauthorized) by logging out and redirecting
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('authUser')
+      router.push('/login')
+    }
+    return Promise.reject(error)
+  }
+)
+
+// Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
+router.beforeEach(async (to, from, next) => {
+  try {
+    const authStore = useAuthStore()
+    authStore.loadFromStorage()
+    if (to.path.includes('/patient') || to.path === '/patients') {
+      if (to.path !== '/login' && !authStore.isLoggedIn) {
+        return next('/login')
+      }
+    }
+  } catch (error) {
+    console.warn('Auth guard error:', error)
+  }
+  next()
+})
+
+
+
+// Create and mount the app
+const app = createApp(App)
+
+// Install plugins
+app.use(createPinia())  // State management
+app.use(router)  // Routing
+
+// Global components
+app.component('Icon', Icon)  // MDI icons everywhere
+
+// Mount to DOM
+app.mount('#app')

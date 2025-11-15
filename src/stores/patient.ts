@@ -1,0 +1,129 @@
+import { ref } from 'vue'
+import { defineStore } from 'pinia'
+import axios from 'axios'
+import type { Patient } from '../types/patient'  // Assume you have Patient type in src/types/patient.ts matching backend
+
+export const usePatientStore = defineStore('patient', () => {
+  const patients = ref<Patient[]>([])
+  const loading = ref(false)
+
+  // Load patients with pagination, sort, search
+  async function loadPatients(
+    page = 1,
+    page_size = 10,
+    sort_by = 'name',
+    sort_dir = 'asc',
+    search = ''
+  ): Promise<void> {
+    loading.value = true
+    try {
+      const params: any = { page, page_size, sort_by, sort_dir }
+      if (search) params.search = search
+      const response = await axios.get('/patients', { params })
+      patients.value = response.data.patients  // Backend returns { patients: [...], total: N }
+    } catch (error) {
+      console.error('Failed to load patients:', error)
+      throw error
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // Add new patient
+  async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at' | 'updated_at'>): Promise<void> {
+    try {
+      const response = await axios.post('/patients', {
+        first_name: patientData.first_name,
+        last_name: patientData.last_name,
+        birth: patientData.birth,
+        birth_place: patientData.birth_place,
+        gender: patientData.gender,
+        adresse: patientData.adresse,
+        wilaya_id: patientData.wilaya_id,
+        phone1: patientData.phone1,
+        phone2: patientData.phone2,
+        profession: patientData.profession,
+        assurance: patientData.assurance,
+        correspondant: patientData.correspondant,
+        first_consultation: patientData.first_consultation,
+        hypertension: patientData.hypertension,
+        diabete: patientData.diabete,
+        dyslipidemia: patientData.dyslipidemia,
+        smoker: patientData.smoker,
+        weight: patientData.weight,
+        length: patientData.length,
+        body_area: patientData.body_area,
+        obesity: patientData.obesity,
+        sedentarity: patientData.sedentarity,
+        heredity: patientData.heredity,
+        history: patientData.history,
+        surgery_history: patientData.surgery_history,
+        allergy: patientData.allergy,
+        // history, ordonnances, certificates: empty arrays initially
+        //history: [],
+        ordonnances: [],
+        certificates: []
+      })
+      patients.value.push(response.data)
+    } catch (error) {
+      console.error('Failed to add patient:', error)
+      throw error
+    }
+  }
+
+  // Update patient
+  async function updatePatient(id: string, updates: Partial<Patient>): Promise<void> {
+    try {
+      const response = await axios.put(`/patients/${id}`, updates)
+      const index = patients.value.findIndex(p => p.id === id)
+      if (index !== -1) {
+        patients.value[index] = { ...patients.value[index], ...response.data }
+      }
+    } catch (error) {
+      console.error('Failed to update patient:', error)
+      throw error
+    }
+  }
+
+  // Delete patient
+  async function deletePatient(id: string): Promise<void> {
+    try {
+      await axios.delete(`/patients/${id}`)
+      patients.value = patients.value.filter(p => p.id !== id)
+    } catch (error) {
+      console.error('Failed to delete patient:', error)
+      throw error
+    }
+  }
+
+  // Get single patient
+  async function getPatient(id: string): Promise<Patient | null> {
+    try {
+      const response = await axios.get(`/patients/${id}`)
+      return response.data
+    } catch (error) {
+      console.error('Failed to get patient:', error)
+      return null
+    }
+  }
+
+  // Update history (add/edit/delete)
+  async function updatePatientHistory(patientId: string, action: 'add' | 'edit' | 'delete', historyItem: any): Promise<void> {
+    try {
+      const method = action === 'delete' ? 'delete' : action
+      const url = `/patients/${patientId}/history/${method}`
+      if (action === 'delete') {
+        await axios.delete(url, { data: historyItem })
+      } else {
+        const response = await axios.patch(url, historyItem)
+        // Reload or update local (reload for simplicity)
+        await loadPatients()  // Re-fetch to reflect changes
+      }
+    } catch (error) {
+      console.error('Failed to update history:', error)
+      throw error
+    }
+  }
+
+  return { patients, loading, loadPatients, addPatient, updatePatient, deletePatient, getPatient, updatePatientHistory }
+})

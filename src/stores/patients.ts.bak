@@ -1,0 +1,55 @@
+import { ref } from 'vue'
+import { defineStore } from 'pinia'
+import { initialPatients } from '../data/patients'  // Initial data from mocks
+
+export interface Patient {
+  id: number
+  name: string
+  demographics: {
+    dob: string  // ISO
+    gender: string
+    address: string
+    phone: string
+    email: string
+  }
+  history: Array<{
+    date: string  // ISO
+    event: string
+    description: string
+  }>
+  ordonnances: Array<{
+    id: number
+    date: string  // ISO
+    medication: string
+    dosage: string
+    notes: string
+  }>
+  certificates: Array<{
+    id: number
+    date: string  // ISO
+    type: string  // e.g., 'Sick Leave'
+    duration: string
+    notes: string
+  }>
+}
+
+export const usePatientStore = defineStore('patient', () => {
+  const patients = ref<Patient[]>(initialPatients)
+
+  function addPatient(newPatient: Omit<Patient, 'id' | 'history' | 'ordonnances' | 'certificates'> & { id?: number }): void {
+    const patientWithDefaults: Patient = {
+      ...newPatient,
+      id: newPatient.id || Date.now(),  // Auto-ID for mocks
+      history: [],
+      ordonnances: [],
+      certificates: []
+    }
+    patients.value.push(patientWithDefaults)
+  }
+
+  function getPatient(id: number): Patient | null {
+    return patients.value.find(p => p.id === id) || null
+  }
+
+  return { patients, addPatient, getPatient }
+})
