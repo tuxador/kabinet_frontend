@@ -17,8 +17,12 @@ const patientId = route.params.id as string
 const patient = ref<Patient | null>(null)
 
 onMounted(async () => {
-  patient.value = await patientStore.getPatient(patientId)
+  patient.value = await patientStore.getPatient(route.params.id as string)
+  if (patient.value && !patientStore.patients.some(p => p.id === patient.value.id)) {
+    patientStore.patients.push(patient.value)  // Add to store if missing
+  }
 })
+
 </script>
 
 <template>
@@ -106,7 +110,7 @@ onMounted(async () => {
       <!-- Tab Content -->
       <div class="mt-6">
         <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
-        <PatientSchedules v-else-if="activeTab === 'schedules'" :patient-id="patientId" />
+        <PatientSchedules v-else-if="activeTab === 'schedules'" :patient-id="patient.id" :patient="patient" />
         <OrdonnancesCertificates v-else-if="activeTab === 'ordonnances'" :patient="patient" />
       </div>
     </main>

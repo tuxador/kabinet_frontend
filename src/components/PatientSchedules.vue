@@ -5,7 +5,8 @@ import { usePatientStore } from '../stores/patient'
 import type { Appointment } from '../types/appointment'  // Fixed: Import from types
 
 const props = defineProps<{
-  patientId: string  // Fixed: string (UUID) instead of number
+  patientId: string,  // Keep for compatibility
+  patient?: { first_name: string; last_name: string }  // Added: Optional full patient for name display
 }>()
 
 const appointmentStore = useAppointmentStore()
@@ -121,10 +122,13 @@ const handleKeydown = (event: KeyboardEvent): void => {
 onMounted(() => document.addEventListener('keydown', handleKeydown))
 onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
 
-// Computed patient name (efficient: find from store without full load)
+// Fixed: Use passed patient prop first, fallback to store search
 const patientName = computed(() => {
+  if (props.patient) {
+    return `${props.patient.first_name || 'Unknown'} ${props.patient.last_name || ''}`.trim() || 'Unknown Patient'
+  }
   const patient = patientStore.patients.find(p => p.id === props.patientId)
-  return patient ? `${patient.first_name} ${patient.last_name}` : 'Unknown Patient'  // Fixed: first_name + last_name
+  return patient ? `${patient.first_name} ${patient.last_name}` : 'Unknown Patient'
 })
 </script>
 
@@ -198,7 +202,7 @@ const patientName = computed(() => {
                 :value="patientName"
                 disabled
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 cursor-not-allowed"
-              />  <!-- Fixed: Direct input with computed name (no select/all patients load) -->
+              />  <!-- Fixed: Now uses passed patient or store fallback -->
             </div>
             <div>
               <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date *</label>

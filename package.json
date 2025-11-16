@@ -28,7 +28,7 @@
     "@iconify/vue": "^5.0.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.1.17",
-    "@tsconfig/node22": "^22.0.3",
+    "@tsconfig/node22": "^22.0.4",
     "@types/node": "^22.19.1",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/eslint-config-prettier": "^10.2.0",

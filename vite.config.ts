@@ -1,19 +1,18 @@
-import { fileURLToPath, URL } from 'node:url'
-
-import { resolve } from 'path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import tailwindcss from '@tailwindcss/vite'
-// import vueDevTools from 'vite-plugin-vue-devtools'
-
-
+import { resolve } from 'path'
+ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(),
+  tailwindcss(),],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src')
-    }
+      '@': resolve(__dirname, 'src'),
+    },
+  },
+  css: {
+    postcss: './postcss.config.js',  // Explicit: Ensures Tailwind PostCSS pipeline
   },
   server: {
     proxy: {
@@ -22,21 +21,18 @@ export default defineConfig({
         target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\/patients/, '/patients')  // Keep path as-is
       },
       '/appointments': {
         target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\/appointments/, '/appointments')
       },
-      '/token': {  // For auth
+      '/token': {
         target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
-        rewrite: (path) => path.replace(/^\/token/, '/token')
-      }
-      // Add more endpoints as needed (e.g., '/history')
-    }
-  }
+      },
+      // Add more endpoints (e.g., '/history') as needed
+    },
+  },
 })
