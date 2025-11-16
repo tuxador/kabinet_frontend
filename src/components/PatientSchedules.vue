@@ -2,28 +2,37 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useAppointmentStore } from '../stores/appointment'
 import { usePatientStore } from '../stores/patient'
-import type { Appointment } from '../stores/appointment'
+import type { Appointment } from '../types/appointment'  // Fixed: Import from types
 
 const props = defineProps<{
-  patientId: number
+  patientId: string  // Fixed: string (UUID) instead of number
 }>()
-
-const { patientId } = props
 
 const appointmentStore = useAppointmentStore()
 const patientStore = usePatientStore()
-const patients = computed(() => patientStore.patients)  // Fixed
 
-const patientSchedules = computed(() => appointmentStore.appointments.filter(appt => appt.patientId === patientId))
+// Load appointments for this patient on mount (filtered)
+onMounted(async () => {
+  await appointmentStore.loadAppointments(1, 50, 'appointment_datetime', 'asc', '', props.patientId)  // Load with patient filter
+})
 
-const sortedPatientSchedules = computed(() =>
-  [...patientSchedules.value].sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())
+const patientSchedules = computed(() =>
+  appointmentStore.appointments.filter(appt => appt.patient_id === props.patientId)  // Fixed: patient_id (snake_case)
 )
 
-const formatDateTime = (isoString: string): string => new Date(isoString).toLocaleString('en-US')
+const sortedPatientSchedules = computed(() =>
+  [...patientSchedules.value].sort((a, b) =>
+    new Date(a.appointment_datetime).getTime() - new Date(b.appointment_datetime).getTime()  // Fixed: appointment_datetime
+  )
+)
+
+const formatDateTime = (isoString: string): string => {
+  if (!isoString) return 'N/A'
+  return new Date(isoString).toLocaleString('en-US')
+}
 
 const getTestBadges = (appointment: Appointment): any[] => [
-  { label: 'CS', active: appointment.cs, color: 'bg-blue-100 text-blue-800' },
+  { label: 'CS', active: appointment.consultation || appointment.cs, color: 'bg-blue-100 text-blue-800' },  // Alias for backend variations
   { label: 'ECG', active: appointment.ecg, color: 'bg-cyan-100 text-cyan-800' },
   { label: 'ABPM', active: appointment.abpm, color: 'bg-yellow-100 text-yellow-800' },
   { label: 'ECHO', active: appointment.echo, color: 'bg-green-100 text-green-800' },
@@ -33,11 +42,10 @@ const getTestBadges = (appointment: Appointment): any[] => [
 // Local modal state
 const showModal = ref(false)
 
-
 const today = computed(() => new Date().toISOString().split('T')[0])
 
 const form = ref({
-  patientId,
+  patient_id: props.patientId,  // Fixed: snake_case, string
   date: '',
   time: '',
   reason: '',
@@ -50,12 +58,24 @@ const form = ref({
 })
 
 const isFormValid = computed(() => {
-  return form.value.patientId > 0 && form.value.date && form.value.time && form.value.reason
+  return form.value.patient_id && form.value.date && form.value.time && form.value.reason
 })
 
 watch(() => showModal.value, (newVal) => {
   if (newVal) {
-    form.value = { ...form.value, patientId, date: '', time: '', reason: '', notes: '', cs: false, ecg: false, abpm: false, echo: false, stressTest: false }
+    form.value = {
+      ...form.value,
+      patient_id: props.patientId,
+      date: '',
+      time: '',
+      reason: '',
+      notes: '',
+      cs: false,
+      ecg: false,
+      abpm: false,
+      echo: false,
+      stressTest: false
+    }
   }
 })
 
@@ -67,23 +87,31 @@ const handleBackdropClick = (e: MouseEvent): void => {
   if (e.target === e.currentTarget) closeModal()
 }
 
-const submitForm = (): void => {
+const submitForm = async (): Promise<void> => {  // Made async for error handling
   if (!isFormValid.value) return
   const dateTime = new Date(`${form.value.date}T${form.value.time}:00`).toISOString()
   const newAppt = {
-    patientId: form.value.patientId,
-    dateTime,
+    patient_id: form.value.patient_id,  // Fixed: snake_case
+    appointment_datetime: dateTime,  // Fixed: snake_case
     reason: form.value.reason,
-    notes: form.value.notes,
-    cs: form.value.cs,
+    notes: form.value.notes || '',
+    consultation: form.value.cs,  // Fixed: Map to backend field
     ecg: form.value.ecg,
     abpm: form.value.abpm,
     echo: form.value.echo,
-    stressTest: form.value.stressTest
+    stressTest: form.value.stressTest,
+    emergency: false,  // Default
+    paid: 0  // Default
   }
-  appointmentStore.addAppointment(newAppt)
-  closeModal()
-  alert('Appointment added successfully!')
+  try {
+    await appointmentStore.addAppointment(newAppt)
+    closeModal()
+    // Reload to reflect new appointment
+    await appointmentStore.loadAppointments(1, 50, 'appointment_datetime', 'asc', '', props.patientId)
+  } catch (error) {
+    console.error('Failed to add appointment:', error)
+    alert('Failed to add appointment. Please try again.')
+  }
 }
 
 const handleKeydown = (event: KeyboardEvent): void => {
@@ -92,6 +120,12 @@ const handleKeydown = (event: KeyboardEvent): void => {
 
 onMounted(() => document.addEventListener('keydown', handleKeydown))
 onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
+
+// Computed patient name (efficient: find from store without full load)
+const patientName = computed(() => {
+  const patient = patientStore.patients.find(p => p.id === props.patientId)
+  return patient ? `${patient.first_name} ${patient.last_name}` : 'Unknown Patient'  // Fixed: first_name + last_name
+})
 </script>
 
 <template>
@@ -121,7 +155,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
         <tbody class="bg-white divide-y divide-gray-200">
           <tr v-for="appt in sortedPatientSchedules" :key="appt.id" class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-              {{ formatDateTime(appt.dateTime) }}
+              {{ formatDateTime(appt.appointment_datetime) }}  <!-- Fixed: appointment_datetime -->
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ appt.reason }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm">
@@ -136,7 +170,7 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
               </div>
               <span v-else class="text-gray-400 text-xs italic">No tests</span>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">{{ appt.notes }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-right text-sm text-gray-500">{{ appt.notes || '' }}</td>  <!-- Guard: notes -->
           </tr>
         </tbody>
       </table>
@@ -159,17 +193,12 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
           </div>
           <form @submit.prevent="submitForm" class="space-y-4">
             <div>
-              <label for="patientId" class="block text-sm font-medium text-gray-700 mb-1">Patient</label>
-              <select
-                v-model="form.patientId"
-                id="patientId"
+              <label class="block text-sm font-medium text-gray-700 mb-1">Patient</label>
+              <input
+                :value="patientName"
                 disabled
                 class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 cursor-not-allowed"
-              >
-                <option v-for="patient in patients" :key="patient.id" :value="patient.id">
-                  {{ patient.name }}
-                </option>
-              </select>
+              />  <!-- Fixed: Direct input with computed name (no select/all patients load) -->
             </div>
             <div>
               <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Date *</label>
@@ -260,4 +289,3 @@ onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
     </Teleport>
   </div>
 </template>
-

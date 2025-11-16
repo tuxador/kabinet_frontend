@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'  // Added: Import onMounted
 import { useRouter } from 'vue-router'
 import { useAppointmentStore } from '../stores/appointment'
 import { usePatientStore } from '../stores/patient'
@@ -60,11 +60,12 @@ const formatDate = (dateKey: string): string => new Date(dateKey).toLocaleDateSt
 
 const formatTime = (dateTime: string): string => new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-const getGenderIcon = (patientId: string): string | null => {
-  if (!patientId) return null  // Fixed: Guard against undefined
-  const patient = appointmentStore.appointments.find(a => a.patient_id === patientId)?.patient || patientStore.getPatient(patientId)
-  if (!patient) return null
-  return patient.gender === 'MALE' ? 'mdi:gender-male' : 'mdi:gender-female'
+const getGenderIcon = (patientId: string, patient?: Partial<any>): string | null => {  // Updated: Accept optional patient from appointment
+  if (!patientId) return null
+  // Use passed patient (from appointment.patient) first; fallback to store if needed (but avoid async here)
+  const currentPatient = patient || appointmentStore.appointments.find(a => a.patient_id === patientId)?.patient
+  if (!currentPatient?.gender) return null
+  return currentPatient.gender === 'MALE' ? 'mdi:gender-male' : 'mdi:gender-female'
 }
 
 const getTestBadges = (appointment: Appointment): any[] => [
@@ -154,11 +155,11 @@ const openModal = (appointment: Appointment): void => {
               <div class="flex items-center">
                 {{ appointment.patientName || appointment.patient?.first_name + ' ' + appointment.patient?.last_name || 'Unknown' }}
                 <Icon
-                  v-if="getGenderIcon(appointment.patient_id)"
-                  :icon="getGenderIcon(appointment.patient_id)"
+                  v-if="getGenderIcon(appointment.patient_id, appointment.patient)"
+                  :icon="getGenderIcon(appointment.patient_id, appointment.patient)"
                   :class="[
                     'w-4 h-4 ml-2 inline-block align-middle',
-                    getGenderIcon(appointment.patient_id) === 'mdi:gender-male' ? 'text-blue-500' : 'text-pink-500'
+                    getGenderIcon(appointment.patient_id, appointment.patient) === 'mdi:gender-male' ? 'text-blue-500' : 'text-pink-500'
                   ]"
                 />
               </div>
@@ -192,8 +193,7 @@ const openModal = (appointment: Appointment): void => {
                 View Details
               </button>
             </td>
-            </tr>
-
+          </tr>
         </template>
       </tbody>
     </table>

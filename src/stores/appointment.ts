@@ -5,6 +5,7 @@ import type { Appointment } from '../types/appointment'  // Assume Appointment t
 
 export const useAppointmentStore = defineStore('appointment', () => {
   const appointments = ref<Appointment[]>([])
+  const total = ref(0)  // Added: Track total count from backend
   const loading = ref(false)
   const selectedAppointment = ref<Appointment | null>(null)
 
@@ -24,6 +25,7 @@ export const useAppointmentStore = defineStore('appointment', () => {
       if (patient_id) params.patient_id = patient_id  // Filter by patient
       const response = await axios.get('/appointments', { params })
       appointments.value = response.data.appointments  // Backend: { appointments: [...], total: N }
+      total.value = response.data.total  // Added: Set total from backend response
     } catch (error) {
       console.error('Failed to load appointments:', error)
       throw error
@@ -48,6 +50,7 @@ export const useAppointmentStore = defineStore('appointment', () => {
         paid: appointmentData.paid || 0
       })
       appointments.value.push(response.data)
+      total.value += 1  // Increment total after add (adjust if backend paginates differently)
     } catch (error) {
       console.error('Failed to add appointment:', error)
       throw error
@@ -79,13 +82,14 @@ export const useAppointmentStore = defineStore('appointment', () => {
     try {
       await axios.delete(`/appointments/${id}`)
       appointments.value = appointments.value.filter(a => a.id !== id)
+      total.value -= 1  // Decrement total after delete
     } catch (error) {
       console.error('Failed to delete appointment:', error)
       throw error
     }
   }
 
- // Get single appointment
+  // Get single appointment
   async function getAppointment(id: number): Promise<Appointment | null> {
     try {
       const response = await axios.get(`/appointments/${id}`)
@@ -100,5 +104,16 @@ export const useAppointmentStore = defineStore('appointment', () => {
     selectedAppointment.value = appointment
   }
 
-  return { appointments, loading, selectedAppointment, loadAppointments, addAppointment, updateAppointment, deleteAppointment, getAppointment, setSelected }
+  return {
+    appointments,
+    total,  // Added: Expose total
+    loading,
+    selectedAppointment,
+    loadAppointments,
+    addAppointment,
+    updateAppointment,
+    deleteAppointment,
+    getAppointment,
+    setSelected
+  }
 })

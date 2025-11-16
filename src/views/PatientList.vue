@@ -4,28 +4,42 @@ import { useRouter } from 'vue-router'
 import { usePatientStore } from '../stores/patient'
 import { useAppointmentStore } from '../stores/appointment'
 import AppBar from '../components/AppBar.vue'
-import type { Patient } from '../stores/patient'
+import type { Patient } from '../types/patient'  // Fixed: Import from types for consistency
 
 const router = useRouter()
 const patientStore = usePatientStore()
 const appointmentStore = useAppointmentStore()
 
 const searchQuery = ref('')
-const sortBy = ref<'name' | 'dob' | 'lastConsultation'>('name')
+const sortBy = ref<'name' | 'birth' | 'lastConsultation'>('name')  // Fixed: 'dob' → 'birth' to match backend
 const sortDir = ref<'asc' | 'desc'>('asc')
 const currentPage = ref(1)
 const itemsPerPage = 10
+const error = ref<string | null>(null)  // Added: Error state
 
 onMounted(async () => {
-  await appointmentStore.loadAppointments(1, 50)  // Load all appointments for last consultation calc (or optimize with backend join)
-  await loadPatients()
+  try {
+    // Optional: Load appointments only if needed for last consultation (or move calc to backend)
+    await appointmentStore.loadAppointments(1, 50)
+    await loadPatients()
+  } catch (err) {
+    console.error('Failed to load initial data:', err)
+    error.value = 'Failed to load patients. Please check your connection and try again.'
+  }
 })
 
 const loadPatients = async () => {
-  await patientStore.loadPatients(currentPage.value, itemsPerPage, sortBy.value, sortDir.value, searchQuery.value)
+  try {
+    error.value = null  // Clear previous errors
+    await patientStore.loadPatients(currentPage.value, itemsPerPage, sortBy.value, sortDir.value, searchQuery.value)
+  } catch (err) {
+    console.error('Failed to load patients:', err)
+    error.value = 'Failed to load patients. Please refresh the page.'
+    // Optionally reload appointments if needed
+  }
 }
 
-const toggleSort = (field: 'name' | 'dob' | 'lastConsultation') => {
+const toggleSort = (field: 'name' | 'birth' | 'lastConsultation') => {  // Fixed: 'dob' → 'birth'
   if (sortBy.value === field) {
     sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
   } else {
@@ -38,13 +52,22 @@ const toggleSort = (field: 'name' | 'dob' | 'lastConsultation') => {
 
 const viewPatient = (id: string) => router.push(`/patient/${id}`)
 
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-US')
+const formatDate = (iso: string): string => {
+  if (!iso) return 'N/A'
+  const date = new Date(iso)
+  return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString('en-US')
+}
 
-const getLastConsultation = (patientId: string) => {
+const getLastConsultation = (patientId: string): string => {
   const appts = appointmentStore.appointments.filter(ap => ap.patient_id === patientId)
   if (appts.length === 0) return 'N/A'
-  const last = appts.sort((x, y) => new Date(y.appointment_datetime).getTime() - new Date(x.appointment_datetime).getTime())[0]
-  return new Date(last.appointment_datetime).toLocaleDateString('en-US')
+  const last = appts
+    .sort((x, y) => {
+      const xDate = new Date(x.appointment_datetime)
+      const yDate = new Date(y.appointment_datetime)
+      return isNaN(yDate.getTime()) ? 1 : isNaN(xDate.getTime()) ? -1 : yDate.getTime() - xDate.getTime()
+    })[0]
+  return formatDate(last.appointment_datetime)
 }
 </script>
 
@@ -66,12 +89,19 @@ const getLastConsultation = (patientId: string) => {
         </div>
       </div>
 
-      <div v-if="patientStore.loading" class="text-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+      <!-- Error Message -->
+      <div v-if="error" class="mb-4 p-4 bg-red-50 border border-red-200 rounded-md text-red-700 text-sm">
+        {{ error }}
+        <button @click="loadPatients" class="ml-2 underline hover:no-underline">Retry</button>
       </div>
 
-      <div v-else-if="!patientStore.patients.length" class="text-center py-8 text-gray-500">
-        No patients found.
+      <div v-if="patientStore.loading" class="text-center py-8">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+        <p class="mt-2 text-gray-500">Loading patients...</p>
+      </div>
+
+      <div v-else-if="error || !patientStore.patients.length" class="text-center py-8 text-gray-500">
+        {{ error || 'No patients found.' }}
       </div>
 
       <div v-else class="overflow-x-auto">
@@ -89,9 +119,9 @@ const getLastConsultation = (patientId: string) => {
               </th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 DOB
-                <button @click="toggleSort('dob')" class="ml-1 text-gray-400 hover:text-gray-600">
+                <button @click="toggleSort('birth')" class="ml-1 text-gray-400 hover:text-gray-600">  <!-- Fixed: 'dob' → 'birth' -->
                   <Icon
-                    :icon="sortBy === 'dob' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'"
+                    :icon="sortBy === 'birth' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'"
                     class="w-4 h-4"
                   />
                 </button>
@@ -114,7 +144,7 @@ const getLastConsultation = (patientId: string) => {
                 {{ patient.first_name }} {{ patient.last_name }}
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ formatDate(patient.birth) }}
+                {{ formatDate(patient.birth) }}  <!-- Fixed: patient.birth -->
               </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {{ getLastConsultation(patient.id) }}
@@ -131,6 +161,8 @@ const getLastConsultation = (patientId: string) => {
           </tbody>
         </table>
       </div>
+
+      <!-- Pagination (add if backend returns total; omitted for brevity, but use patientStore.total if added to store) -->
     </main>
   </div>
 </template>

@@ -32,29 +32,29 @@ const router = createRouter({
 // Base URL points to your FastAPI backend
 axios.defaults.baseURL = 'http://localhost:8000'
 // Request interceptor: Add JWT token to headers if available
-axios.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+// axios.interceptors.request.use(
+//   (config) => {
+//     const token = localStorage.getItem('access_token')
+//     if (token) {
+//       config.headers.Authorization = `Bearer ${token}`
+//     }
+//     return config
+//   },
+//   (error) => Promise.reject(error)
+// )
 
-// Response interceptor: Handle 401 (unauthorized) by logging out and redirecting
-axios.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('access_token')
-      localStorage.removeItem('authUser')
-      router.push('/login')
-    }
-    return Promise.reject(error)
-  }
-)
+// // Response interceptor: Handle 401 (unauthorized) by logging out and redirecting
+// axios.interceptors.response.use(
+//   (response) => response,
+//   (error) => {
+//     if (error.response?.status === 401) {
+//       localStorage.removeItem('access_token')
+//       localStorage.removeItem('authUser')
+//       router.push('/login')
+//     }
+//     return Promise.reject(error)
+//   }
+// )
 
 // Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
 router.beforeEach(async (to, from, next) => {
@@ -86,3 +86,31 @@ app.component('Icon', Icon)  // MDI icons everywhere
 
 // Mount to DOM
 app.mount('#app')
+
+
+// Add Axios request interceptor for auth token
+axios.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('access_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
+
+// Optional: Response interceptor for token refresh/401 handling
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Redirect to login or refresh token
+      localStorage.removeItem('access_token')
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  }
+)
