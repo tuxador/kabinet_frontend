@@ -28,7 +28,15 @@ export const usePatientStore = defineStore('patient', () => {
       loading.value = false
     }
   }
+async function loadWilayas() {
+  const response = await axios.get('/wilayas')
+  return response.data.wilayas
+}
 
+async function loadTags() {
+  const response = await axios.get('/tags')
+  return response.data.tags
+}
 
 
 // stores/patient.ts - Updated addPatient

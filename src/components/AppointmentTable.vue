@@ -60,13 +60,22 @@ const formatDate = (dateKey: string): string => new Date(dateKey).toLocaleDateSt
 
 const formatTime = (dateTime: string): string => new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-const getGenderIcon = (patientId: string, patient?: Partial<any>): string | null => {  // Updated: Accept optional patient from appointment
-  if (!patientId) return null
-  // Use passed patient (from appointment.patient) first; fallback to store if needed (but avoid async here)
-  const currentPatient = patient || appointmentStore.appointments.find(a => a.patient_id === patientId)?.patient
-  if (!currentPatient?.gender) return null
-  return currentPatient.gender === 'MALE' ? 'mdi:gender-male' : 'mdi:gender-female'
+
+
+
+const getPatientName = (patientId: string): string => {
+  const patient = patientStore.patients.find(p => p.id === patientId)
+  if (!patient) return 'Loading...'
+  return `${patient.first_name || ''} ${patient.last_name || ''}`.trim() || 'Unknown Patient'
 }
+
+const getGenderIcon = (patientId: string): string | null => {
+  const patient = patientStore.patients.find(p => p.id === patientId)
+  if (!patient?.gender) return null
+  return patient.gender === 'M' ? 'mdi:gender-male' : 'mdi:gender-female'
+}
+
+
 
 const getTestBadges = (appointment: Appointment): any[] => [
   { label: 'CS', active: appointment.cs, color: 'bg-blue-100 text-blue-800' },
@@ -151,19 +160,19 @@ const openModal = (appointment: Appointment): void => {
             :class="{ 'border-gray-200': index === groupAppts.length - 1 }"
             @click="openModal(appointment)"
           >
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
-              <div class="flex items-center">
-                {{ appointment.patientName || appointment.patient?.first_name + ' ' + appointment.patient?.last_name || 'Unknown' }}
-                <Icon
-                  v-if="getGenderIcon(appointment.patient_id, appointment.patient)"
-                  :icon="getGenderIcon(appointment.patient_id, appointment.patient)"
-                  :class="[
-                    'w-4 h-4 ml-2 inline-block align-middle',
-                    getGenderIcon(appointment.patient_id, appointment.patient) === 'mdi:gender-male' ? 'text-blue-500' : 'text-pink-500'
-                  ]"
-                />
-              </div>
-            </td>
+<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+  <div class="flex items-center">
+    <!-- Safe name lookup -->
+    {{ getPatientName(appointment.patient_id) }}
+    <Icon
+      v-if="getGenderIcon(appointment.patient_id)"
+      :icon="getGenderIcon(appointment.patient_id)"
+      :class="['w-4 h-4 ml-2', getGenderIcon(appointment.patient_id) === 'mdi:gender-male' ? 'text-blue-500' : 'text-pink-500']"
+    />
+  </div>
+</td>
+
+
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-b rounded" :class="[
                 { 'border-transparent': index < groupAppts.length - 1 },
                 timeColors[index % timeColors.length]
@@ -173,18 +182,45 @@ const openModal = (appointment: Appointment): void => {
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
               {{ appointment.reason }}
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
-              <div v-if="getTestBadges(appointment).length" class="flex flex-wrap gap-1">
-                <span
-                  v-for="badge in getTestBadges(appointment)"
-                  :key="badge.label"
-                  :class="['px-2 py-1 rounded-full text-xs font-semibold', badge.color]"
-                >
-                  {{ badge.label }}
-                </span>
-              </div>
-              <span v-else class="text-gray-400 text-xs italic">No tests</span>
-            </td>
+
+<!-- Tests Column - Fixed & Beautiful -->
+<td class="px-6 py-4 whitespace-nowrap text-sm">
+  <div class="flex flex-wrap gap-1.5">
+    <span v-if="appointment.consultation" class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+      CS
+    </span>
+    <span v-if="appointment.ecg" class="px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 text-cyan-800">
+      ECG
+    </span>
+    <span v-if="appointment.echo" class="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+      ECHO
+    </span>
+    <span v-if="appointment.abpm" class="px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+      ABPM
+    </span>
+    <span v-if="appointment.stressTest" class="px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+      STRESS TEST
+    </span>
+    <span v-if="!appointment.consultation && !appointment.ecg && !appointment.echo && !appointment.abpm && !appointment.stressTest"
+          class="text-gray-400 text-xs italic">
+      No tests
+    </span>
+  </div>
+</td>
+
+
+            <!-- <td class="px-6 py-4 whitespace-nowrap text-sm border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }"> -->
+              <!-- <div v-if="getTestBadges(appointment).length" class="flex flex-wrap gap-1"> -->
+                <!-- <span -->
+                  <!-- v-for="badge in getTestBadges(appointment)" -->
+                  <!-- :key="badge.label" -->
+                  <!-- :class="['px-2 py-1 rounded-full text-xs font-semibold', badge.color]" -->
+                <!-- > -->
+                  <!-- {{ badge.label }} -->
+                <!-- </span> -->
+              <!-- </div> -->
+              <!-- <span v-else class="text-gray-400 text-xs italic">No tests</span> -->
+            <!-- </td> -->
             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
               <button
                 @click.stop="openModal(appointment)"

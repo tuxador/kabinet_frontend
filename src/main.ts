@@ -4,7 +4,9 @@ import { createRouter, createWebHistory } from 'vue-router'  // Client-side rout
 import { Icon } from '@iconify/vue'  // Icon component for MDI icons
 import axios from 'axios'  // HTTP client for API calls
 import { useAuthStore } from './stores/auth'  // Fixed: Import the auth store for guard
-
+// main.ts — after app.mount('#app')
+import { usePatientStore } from '@/stores/patient'
+import { useAppointmentStore } from '@/stores/appointment'
 import App from './App.vue'  // Root component
 import './style.css'  // Global styles (Tailwind, etc.)
 
@@ -56,22 +58,6 @@ axios.defaults.baseURL = 'http://localhost:8000'
 //   }
 // )
 
-// Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
-router.beforeEach(async (to, from, next) => {
-  try {
-    const authStore = useAuthStore()
-    authStore.loadFromStorage()
-    if (to.path.includes('/patient') || to.path === '/patients') {
-      if (to.path !== '/login' && !authStore.isLoggedIn) {
-        return next('/login')
-      }
-    }
-  } catch (error) {
-    console.warn('Auth guard error:', error)
-  }
-  next()
-})
-
 
 
 // Create and mount the app
@@ -87,6 +73,8 @@ app.component('Icon', Icon)  // MDI icons everywhere
 // Mount to DOM
 app.mount('#app')
 
+const authStore = useAuthStore()
+authStore.loadFromStorage()  // ← THIS LINE WAS MISSING!
 
 // Add Axios request interceptor for auth token
 axios.interceptors.request.use(
@@ -114,3 +102,31 @@ axios.interceptors.response.use(
     return Promise.reject(error)
   }
 )
+// Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
+router.beforeEach(async (to, from, next) => {
+  try {
+    // const authStore = useAuthStore()
+    authStore.loadFromStorage()
+    if (to.path.includes('/patient') || to.path === '/patients') {
+      if (to.path !== '/login' && !authStore.isLoggedIn) {
+        return next('/login')
+      }
+    }
+  } catch (error) {
+    console.warn('Auth guard error:', error)
+  }
+  next()
+})
+
+
+// const authStore = useAuthStore()
+// authStore.loadFromStorage()
+
+// Pre-load data so names always show
+const patientStore = usePatientStore()
+const appointmentStore = useAppointmentStore()
+
+await Promise.all([
+  patientStore.loadPatients(1, 100),  // Load first 100 patients
+  appointmentStore.loadAppointments()
+])
