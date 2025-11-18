@@ -29,47 +29,59 @@ export const usePatientStore = defineStore('patient', () => {
     }
   }
 
-  // Add new patient
-  async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at' | 'updated_at'>): Promise<void> {
-    try {
-      const response = await axios.post('/patients', {
-        first_name: patientData.first_name,
-        last_name: patientData.last_name,
-        birth: patientData.birth,
-        birth_place: patientData.birth_place,
-        gender: patientData.gender,
-        adresse: patientData.adresse,
-        wilaya_id: patientData.wilaya_id,
-        phone1: patientData.phone1,
-        phone2: patientData.phone2,
-        profession: patientData.profession,
-        assurance: patientData.assurance,
-        correspondant: patientData.correspondant,
-        first_consultation: patientData.first_consultation,
-        hypertension: patientData.hypertension,
-        diabete: patientData.diabete,
-        dyslipidemia: patientData.dyslipidemia,
-        smoker: patientData.smoker,
-        weight: patientData.weight,
-        length: patientData.length,
-        body_area: patientData.body_area,
-        obesity: patientData.obesity,
-        sedentarity: patientData.sedentarity,
-        heredity: patientData.heredity,
-        history: patientData.history,
-        surgery_history: patientData.surgery_history,
-        allergy: patientData.allergy,
-        // history, ordonnances, certificates: empty arrays initially
-        //history: [],
-        ordonnances: [],
-        certificates: []
-      })
-      patients.value.push(response.data)
-    } catch (error) {
-      console.error('Failed to add patient:', error)
-      throw error
-    }
+
+
+// stores/patient.ts - Updated addPatient
+async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at' | 'updated_at'>): Promise<void> {
+  // Added: Validate & log input
+  if (!patientData.first_name || !patientData.last_name) {
+    console.error('Invalid patientData - missing required fields:', patientData)
+    throw new Error('Missing required fields: first_name and last_name')
   }
+  console.log('Adding patient with data:', patientData)  // DEBUG: Check console for full payload
+
+  try {
+    const response = await axios.post('/patients', {
+      first_name: patientData.first_name,
+      last_name: patientData.last_name,
+      birth: patientData.birth,
+      birth_place: patientData.birth_place,
+      gender: patientData.gender,
+      adresse: patientData.adresse,
+      wilaya_id: patientData.wilaya_id,
+      phone1: patientData.phone1,
+      phone2: patientData.phone2,
+      profession: patientData.profession,
+      assurance: patientData.assurance,
+      correspondant: patientData.correspondant,
+      first_consultation: patientData.first_consultation,
+      hypertension: patientData.hypertension,
+      diabete: patientData.diabete,
+      dyslipidemia: patientData.dyslipidemia,
+      smoker: patientData.smoker,
+      weight: patientData.weight,
+      length: patientData.length,
+      body_area: patientData.body_area,
+      obesity: patientData.obesity,
+      sedentarity: patientData.sedentarity,
+      heredity: patientData.heredity,
+      history: patientData.history,
+      surgery_history: patientData.surgery_history,
+      allergy: patientData.allergy,
+      ordonnances: [],
+      certificates: []
+    })
+    patients.value.push(response.data)
+  } catch (error) {
+    console.error('Failed to add patient:', error)
+    // Re-throw for UI handling
+    throw error
+  }
+}
+
+
+
+
 
   // Update patient
   async function updatePatient(id: string, updates: Partial<Patient>): Promise<void> {

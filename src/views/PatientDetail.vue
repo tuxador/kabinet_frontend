@@ -110,7 +110,7 @@ onMounted(async () => {
       <!-- Tab Content -->
       <div class="mt-6">
         <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
-        <PatientSchedules v-else-if="activeTab === 'schedules'" :patient-id="patient.id" :patient="patient" />
+        <PatientSchedules  v-else-if="activeTab === 'schedules'" v-if="patient" :patient-id="patient.id" :patient="patient" />
         <OrdonnancesCertificates v-else-if="activeTab === 'ordonnances'" :patient="patient" />
       </div>
     </main>
