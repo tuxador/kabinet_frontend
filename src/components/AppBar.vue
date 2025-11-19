@@ -36,7 +36,7 @@ const closeSidebar = () => (showSidebar.value = false)
 </script>
 
 <template>
-  <nav class="bg-gradient-to-r from-cyan-500 to-teal-800 text-white shadow-lg sticky top-0 z-30">
+  <nav class="bg-linear-to-r from-cyan-500 to-teal-800 text-white shadow-lg sticky top-0 z-30">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between h-16">
         <!-- Logo / Title -->
