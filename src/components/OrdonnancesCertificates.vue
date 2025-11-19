@@ -148,47 +148,46 @@ const openPdf = (url: string) => {
               <p v-if="c.notes" class="text-sm italic text-gray-600 mt-2">{{ c.notes }}</p>
             </div>
             <div class="flex gap-2">
-
-<button @click="openPdf(`/certificats/${c.id}/export`)" class="btn-pdf">
-  PDF
-</button>
+              <button @click="openPdf(`/certificats/${c.id}/export`)" class="btn-pdf">
+                PDF
+              </button>
               <button @click="deleteItem('certificats', c.id)" class="btn-delete">
                 Supprimer
               </button>
             </div>
-            </div>
-            </div>
-               </div>
+          </div>
+        </div>
+      </div>
       <p v-else class="text-gray-500 italic">Aucun certificat enregistré.</p>
     </section>
 
-<!-- ARRÊTS DE TRAVAIL -->
-<section>
-  <div class="flex justify-between items-center mb-6">
-    <h2 class="text-2xl font-bold text-gray-800">Arrêts de travail</h2>
-    <button @click="showArret = true; resetForms()" class="btn-primary">
-      + Nouvel arrêt
-    </button>
-  </div>
-
-  <div v-if="arrets.length" class="space-y-4">
-    <div v-for="a in arrets" :key="a.id" class="card">
-      <p class="font-semibold">
-        Du {{ formatDate(a.start_date) }} au {{ formatDate(a.end_date) }}
-      </p>
-      <p class="text-gray-600 mt-1">Motif: {{ a.reason }}</p>
-      <div class="mt-4 flex gap-2">
-        <button @click="openPdf(`/arrets/${a.id}/export`)" class="btn-pdf">
-          PDF
-        </button>
-        <button @click="deleteItem('arrets', a.id)" class="btn-delete">
-          Supprimer
+    <!-- ARRÊTS DE TRAVAIL -->
+    <section>
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Arrêts de travail</h2>
+        <button @click="showArret = true; resetForms()" class="btn-primary">
+          + Nouvel arrêt
         </button>
       </div>
-    </div>
-  </div>
-  <p v-else class="text-gray-500 italic">Aucun arrêt de travail.</p>
-</section>
+
+      <div v-if="arrets.length" class="space-y-4">
+        <div v-for="a in arrets" :key="a.id" class="card">
+          <p class="font-semibold">
+            Du {{ formatDate(a.start_date) }} au {{ formatDate(a.end_date) }}
+          </p>
+          <p class="text-gray-600 mt-1">Motif: {{ a.reason }}</p>
+          <div class="mt-4 flex gap-2">
+            <button @click="openPdf(`/arrets/${a.id}/export`)" class="btn-pdf">
+              PDF
+            </button>
+            <button @click="deleteItem('arrets', a.id)" class="btn-delete">
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+      <p v-else class="text-gray-500 italic">Aucun arrêt de travail.</p>
+    </section>
 
     <!-- EXAMENS STOMATOLOGIQUES -->
     <section>
@@ -288,7 +287,9 @@ const openPdf = (url: string) => {
 </template>
 
 
-<!-- <style > -->
+ <!-- <style > -->
+<!-- @reference '../style.css'; -->
+
 <!-- @layer utilities { -->
   <!-- .card { -->
     <!-- @apply bg-white rounded-xl shadow-md p-6 border border-gray-100; -->
@@ -315,5 +316,4 @@ const openPdf = (url: string) => {
     <!-- @apply bg-white rounded-xl p-8 w-full max-w-lg shadow-2xl; -->
   <!-- } -->
 <!-- } -->
-<!-- </style> -->
-
+ <!-- </style> -->
