@@ -6,6 +6,7 @@ import AppBar from '../components/AppBar.vue'
 import DemographicsHistory from '../components/DemographicsHistory.vue'
 import PatientSchedules from '../components/PatientSchedules.vue'
 import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue'
+import { Icon } from '@iconify/vue' // Ensure Icon is imported if used
 
 const route = useRoute()
 const patientStore = usePatientStore()
@@ -13,15 +14,17 @@ const patientStore = usePatientStore()
 const patient = ref(null)
 const activeTab = ref('demographics')
 
-// Tabs config — pure data
+// FIX 1: Define the tabs array in the script
 const tabs = [
   { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' },
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
   { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
 ]
 
+// Re-added watch logic (based on previous version)
 watch(activeTab, async (newTab) => {
   if (newTab === 'ordonnances' && patient.value) {
+    // Reload patient detailed data when switching to the ordonnances tab
     patient.value = await patientStore.getPatient(route.params.id as string)
   }
 })
@@ -35,7 +38,6 @@ onMounted(async () => {
   <div class="min-h-screen bg-gray-50">
     <AppBar />
 
-    <!-- Breadcrumb -->
     <div class="bg-white border-b">
       <div class="container mx-auto px-6 py-3">
         <nav class="text-sm">
@@ -54,7 +56,6 @@ onMounted(async () => {
       </div>
 
       <div v-else>
-        <!-- Tabs -->
         <div class="border-b border-gray-200 mb-8">
           <nav class="flex space-x-8">
             <button
@@ -72,10 +73,20 @@ onMounted(async () => {
           </nav>
         </div>
 
-        <!-- Content -->
         <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
-        <PatientSchedules v-else-if="activeTab === 'schedules'" :patient-id="patient.id" :patient="patient" />
-        <OrdonnancesCertificates v-else-if="activeTab === 'ordonnances'" :patient="patient" />
+
+        <PatientSchedules
+          v-else-if="activeTab === 'schedules'"
+          :patient="patient"
+          :patient-id="patient.id"
+        />
+
+        <OrdonnancesCertificates
+          v-else-if="activeTab === 'ordonnances'"
+          :patient="patient"
+          @refresh-patient="patient = patientStore.getPatient(route.params.id as string)"
+        />
+
       </div>
     </div>
   </div>

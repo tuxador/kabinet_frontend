@@ -17,7 +17,7 @@ const showModal = ref(false)
 const today = new Date().toISOString().split('T')[0]
 
 const form = ref({
-  patient_id: props.patientId,
+  patient_id: props.patient.id,
   date: '',
   time: '',
   reason: '',
