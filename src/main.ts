@@ -97,38 +97,63 @@ axios.interceptors.request.use(
     return Promise.reject(error)
   }
 )
-
-// Optional: Response interceptor for token refresh/401 handling
 axios.interceptors.response.use(
-  (response) => response,
-  (error) => {
+  response => response,
+  async error => {
     if (error.response?.status === 401) {
-      // Redirect to login or refresh token
+      // Try refresh token (if you have one) or redirect to login
       localStorage.removeItem('access_token')
+      localStorage.removeItem('authUser')
       window.location.href = '/login'
     }
     return Promise.reject(error)
   }
 )
-// Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
+
+// // Router guard: Protect routes (patients, patient detail) - redirect to login if not authenticated
+// router.beforeEach(async (to, from, next) => {
+//   try {
+//     // const authStore = useAuthStore()
+//     authStore.loadFromStorage()
+//     if (to.path.includes('/patient') || to.path === '/patients') {
+//       if (to.path !== '/login' && !authStore.isLoggedIn) {
+//         return next('/login')
+//       }
+//     }
+//   } catch (error) {
+//     console.warn('Auth guard error:', error)
+//   }
+//   next()
+// })
+
+// router.beforeEach(async (to, from, next) => {
+//   const authStore = useAuthStore()
+//   authStore.loadFromStorage()  // No await needed (sync), but ensure state is loaded
+//   if (to.path.includes('/patient') || to.path === '/patients') {
+//     if (to.path !== '/login' && !authStore.isLoggedIn) {
+//       next('/login')
+//     } else {
+//       next()
+//     }
+//   } else {
+//     next()
+//   }
+// })
+
 router.beforeEach(async (to, from, next) => {
-  try {
-    // const authStore = useAuthStore()
-    authStore.loadFromStorage()
-    if (to.path.includes('/patient') || to.path === '/patients') {
-      if (to.path !== '/login' && !authStore.isLoggedIn) {
-        return next('/login')
-      }
+  const authStore = useAuthStore()
+  authStore.loadFromStorage()  // Sync, but await if you make it async
+  if (to.path.includes('/patient') || to.path === '/patients') {
+    if (to.path !== '/login' && !authStore.isLoggedIn) {
+      next('/login')
+    } else {
+      next()
     }
-  } catch (error) {
-    console.warn('Auth guard error:', error)
+  } else {
+    next()
   }
-  next()
 })
 
-
-// const authStore = useAuthStore()
-// authStore.loadFromStorage()
 
 // Pre-load data so names always show
 const patientStore = usePatientStore()
