@@ -1,4 +1,6 @@
-<script setup lang="ts">
+ 22:59:14 up 1 day, 10:01,  1 user,  load average: 0,32, 0,38, 0,48
+UTIL.    TTY       LOGIN@   IDLE   JCPU   PCPU  WHAT
+kaddour  tty1      mar.12   34:01m  0.03s  0.03s /usr/bin/startplasma-wayland<script setup lang="ts">
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { format, differenceInDays, parseISO } from 'date-fns'
