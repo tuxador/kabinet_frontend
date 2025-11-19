@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePatientStore } from '../stores/patient'
 import AppBar from '../components/AppBar.vue'
@@ -19,6 +19,12 @@ const tabs = [
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
   { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
 ]
+
+watch(activeTab, async (newTab) => {
+  if (newTab === 'ordonnances' && patient.value) {
+    patient.value = await patientStore.getPatient(route.params.id as string)
+  }
+})
 
 onMounted(async () => {
   patient.value = await patientStore.getPatient(route.params.id as string)

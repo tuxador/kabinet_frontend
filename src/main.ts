@@ -1,5 +1,6 @@
 import { createApp } from 'vue'  // Vue core
 import { createPinia } from 'pinia'  // State management
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import { createRouter, createWebHistory } from 'vue-router'  // Client-side routing
 import { Icon } from '@iconify/vue'  // Icon component for MDI icons
 import axios from 'axios'  // HTTP client for API calls
@@ -9,6 +10,8 @@ import { usePatientStore } from '@/stores/patient'
 import { useAppointmentStore } from '@/stores/appointment'
 import App from './App.vue'  // Root component
 import './style.css'  // Global styles (Tailwind, etc.)
+
+// ...
 
 // Views (pages)
 import AppointmentsList from './views/AppointmentsList.vue'  // Default dashboard (/)
@@ -64,7 +67,12 @@ axios.defaults.baseURL = 'http://localhost:8000'
 const app = createApp(App)
 
 // Install plugins
-app.use(createPinia())  // State management
+const pinia = createPinia()
+pinia.use(piniaPluginPersistedstate)  // Add this line
+app.use(pinia)  // Use the enhanced Pinia
+
+
+
 app.use(router)  // Routing
 
 // Global components

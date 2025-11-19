@@ -119,7 +119,8 @@ async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at
   // Get single patient
   async function getPatient(id: string): Promise<Patient | null> {
     try {
-      const response = await axios.get(`/patients/${id}`)
+      // const response = await axios.get(`/patients/${id}`)
+      const response = await axios.get(`/patients/${id}/detailed`)
       return response.data
     } catch (error) {
       console.error('Failed to get patient:', error)

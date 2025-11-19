@@ -69,4 +69,6 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return { user, isLoggedIn, login, logout, loadFromStorage }
+}, {
+  persist: true  // This auto-persists the entire store to localStorage
 })
