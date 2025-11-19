@@ -287,33 +287,33 @@ const openPdf = (url: string) => {
 </template>
 
 
- <!-- <style > -->
-<!-- @reference '../style.css'; -->
+ <style >
+@reference '../style.css';
 
-<!-- @layer utilities { -->
-  <!-- .card { -->
-    <!-- @apply bg-white rounded-xl shadow-md p-6 border border-gray-100; -->
-  <!-- } -->
-  <!-- .btn-primary { -->
-    <!-- @apply bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition; -->
-  <!-- } -->
-  <!-- .btn-pdf { -->
-    <!-- @apply bg-blue-100 text-blue-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-200 transition; -->
-  <!-- } -->
-  <!-- .btn-delete { -->
-    <!-- @apply bg-red-100 text-red-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-red-200 transition; -->
-  <!-- } -->
-  <!-- .btn-secondary { -->
-    <!-- @apply bg-gray-200 text-gray-800 px-5 py-2.5 rounded-lg; -->
-  <!-- } -->
-  <!-- .input { -->
-    <!-- @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500; -->
-  <!-- } -->
-  <!-- .modal-overlay { -->
-    <!-- @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50; -->
-  <!-- } -->
-  <!-- .modal-card { -->
-    <!-- @apply bg-white rounded-xl p-8 w-full max-w-lg shadow-2xl; -->
-  <!-- } -->
-<!-- } -->
- <!-- </style> -->
+@layer utilities {
+  .card {
+    @apply bg-white rounded-xl shadow-md p-6 border border-gray-100;
+  }
+  .btn-primary {
+    @apply bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition;
+  }
+  .btn-pdf {
+    @apply bg-blue-100 text-blue-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-200 transition;
+  }
+  .btn-delete {
+    @apply bg-red-100 text-red-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-red-200 transition;
+  }
+  .btn-secondary {
+    @apply bg-gray-200 text-gray-800 px-5 py-2.5 rounded-lg;
+  }
+  .input {
+    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500;
+  }
+  .modal-overlay {
+    @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50;
+  }
+  .modal-card {
+    @apply bg-white rounded-xl p-8 w-full max-w-lg shadow-2xl;
+  }
+}
+ </style>
