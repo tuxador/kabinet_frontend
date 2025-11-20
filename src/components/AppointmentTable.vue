@@ -1,48 +1,101 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue'  // Added: Import onMounted
+import { computed, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppointmentStore } from '../stores/appointment'
 import { usePatientStore } from '../stores/patient'
+import { Icon } from '@iconify/vue'
 import type { Appointment } from '../types/appointment'
+import NewAppointmentModal from './NewAppointmentModal.vue'
+
+const patientStore = usePatientStore()
+const appointmentStore = useAppointmentStore()
 
 const router = useRouter()
-const appointmentStore = useAppointmentStore()
-const patientStore = usePatientStore()
-
 const searchQuery = ref('')
 const sortBy = ref<'appointment_datetime' | 'reason'>('appointment_datetime')
 const sortDir = ref<'asc' | 'desc'>('asc')
 const currentPage = ref(1)
-const itemsPerPage = 10
+const itemsPerPage = 10 // Items per page in the UI
+const showAppointmentModal = ref(false)
+
+// Load Data on Mount
+const loadData = async () => {
+  // We load a larger batch (e.g., 200) to enable client-side searching by Patient Name
+  // since the backend 'list_appointments' doesn't natively support name search yet.
+  await Promise.all([
+    appointmentStore.loadAppointments(1, 200, 'appointment_datetime', 'desc'),
+    patientStore.loadPatients(1, 1000) // Load patients to resolve names
+  ])
+}
 
 onMounted(() => {
-  loadAppointments()
+  loadData()
 })
 
-const loadAppointments = async () => {
-  await appointmentStore.loadAppointments(
-    currentPage.value,
-    itemsPerPage,
-    sortBy.value,
-    sortDir.value,
-    searchQuery.value
-  )
+// --- Helpers ---
+const getPatient = (patientId: string) => {
+  return patientStore.patients.find(p => p.id === patientId)
 }
 
-const toggleSort = (field: 'appointment_datetime' | 'reason') => {
-  if (sortBy.value === field) {
-    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
-  } else {
-    sortBy.value = field
-    sortDir.value = 'asc'
+const getPatientName = (patientId: string): string => {
+  const patient = getPatient(patientId)
+  return patient ? `${patient.first_name} ${patient.last_name}` : 'Unknown Patient'
+}
+
+const formatDate = (dateKey: string): string => {
+  return new Date(dateKey).toLocaleDateString('en-US', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  })
+}
+
+const formatTime = (dateTime: string): string => {
+  return new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+const getTestBadges = (appt: Appointment) => {
+  const badges = []
+  if (appt.emergency) badges.push({ label: 'URGENT', color: 'bg-red-100 text-red-800 font-bold border-red-200' })
+  if (appt.consultation) badges.push({ label: 'CS', color: 'bg-blue-50 text-blue-700 border-blue-100' })
+  if (appt.EKG) badges.push({ label: 'ECG', color: 'bg-cyan-50 text-cyan-700 border-cyan-100' }) // Backend key: EKG
+  if (appt.echography) badges.push({ label: 'Echo', color: 'bg-green-50 text-green-700 border-green-100' })
+  if (appt.ABPM) badges.push({ label: 'ABPM', color: 'bg-yellow-50 text-yellow-700 border-yellow-100' })
+  if (appt.Holter) badges.push({ label: 'Holter', color: 'bg-purple-50 text-purple-700 border-purple-100' })
+  if (appt.stress_test) badges.push({ label: 'Stress', color: 'bg-orange-50 text-orange-700 border-orange-100' })
+  return badges
+}
+
+// --- Filtering & Sorting (Client-Side) ---
+const filteredAppointments = computed(() => {
+  const query = searchQuery.value.toLowerCase()
+  let appointments = [...appointmentStore.appointments] // Copy to avoid mutating store directly in sort
+
+  // Filter
+  if (query) {
+    appointments = appointments.filter(appt => {
+      const patientName = getPatientName(appt.patient_id).toLowerCase()
+      const reason = (appt.reason || '').toLowerCase()
+      const notes = (appt.notes || '').toLowerCase()
+      return patientName.includes(query) || reason.includes(query) || notes.includes(query)
+    })
   }
-  currentPage.value = 1
-  loadAppointments()
-}
 
-const paginatedAppointments = computed(() => appointmentStore.appointments)
+  // Sort
+  return appointments.sort((a, b) => {
+    const valA = sortBy.value === 'appointment_datetime' ? new Date(a.appointment_datetime).getTime() : a[sortBy.value]
+    const valB = sortBy.value === 'appointment_datetime' ? new Date(b.appointment_datetime).getTime() : b[sortBy.value]
 
-const totalPages = computed(() => Math.ceil(appointmentStore.total / itemsPerPage) || 1)
+    if (sortDir.value === 'asc') return valA > valB ? 1 : -1
+    return valA < valB ? 1 : -1
+  })
+})
+
+// --- Pagination Logic ---
+const totalPages = computed(() => Math.ceil(filteredAppointments.value.length / itemsPerPage) || 1)
+
+const paginatedAppointments = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  return filteredAppointments.value.slice(start, start + itemsPerPage)
+})
 
 const groupedAppointments = computed(() => {
   const groups: Record<string, Appointment[]> = {}
@@ -54,229 +107,160 @@ const groupedAppointments = computed(() => {
   return groups
 })
 
-const timeColors = ['bg-blue-50', 'bg-green-50', 'bg-yellow-50', 'bg-purple-50', 'bg-pink-50']
-
-const formatDate = (dateKey: string): string => new Date(dateKey).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-
-const formatTime = (dateTime: string): string => new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-
-
-
-const getPatientName = (patientId: string): string => {
-  const patient = patientStore.patients.find(p => p.id === patientId)
-  if (!patient) return 'Loading...'
-  return `${patient.first_name || ''} ${patient.last_name || ''}`.trim() || 'Unknown Patient'
+// --- Actions ---
+const goToPage = (page: number) => {
+  if (page >= 1 && page <= totalPages.value) currentPage.value = page
 }
 
-const getGenderIcon = (patientId: string): string | null => {
-  const patient = patientStore.patients.find(p => p.id === patientId)
-  if (!patient?.gender) return null
-  return patient.gender === 'M' ? 'mdi:gender-male' : 'mdi:gender-female'
+const openPatient = (patientId: string) => {
+  router.push(`/patient/${patientId}`)
 }
 
-
-
-const getTestBadges = (appointment: Appointment): any[] => [
-  { label: 'CS', active: appointment.cs, color: 'bg-blue-100 text-blue-800' },
-  { label: 'ECG', active: appointment.ecg, color: 'bg-cyan-100 text-cyan-800' },
-  { label: 'ABPM', active: appointment.abpm, color: 'bg-yellow-100 text-yellow-800' },
-  { label: 'ECHO', active: appointment.echo, color: 'bg-green-100 text-green-800' },
-  { label: 'STRESS TEST', active: appointment.stressTest, color: 'bg-orange-100 text-orange-800' }
-].filter(badge => badge.active)
-
-const goToPage = (page: number): void => {
-  if (page >= 1 && page <= totalPages.value) {
-    currentPage.value = page
-    loadAppointments()
+const toggleSort = (field: 'appointment_datetime' | 'reason') => {
+  if (sortBy.value === field) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortBy.value = field
+    sortDir.value = 'asc'
   }
 }
 
-const nextPage = () => goToPage(currentPage.value + 1)
-const prevPage = () => goToPage(currentPage.value - 1)
-
-const openModal = (appointment: Appointment): void => {
-  appointmentStore.setSelected(appointment)
-  router.push(`/patient/${appointment.patient_id}`)
+const handleAppointmentAdded = async () => {
+  showAppointmentModal.value = false
+  await loadData() // Reload data to show the new appointment
 }
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <!-- Searchbar -->
-    <div class="mb-4 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-      <div class="relative flex-1 max-w-md">
+  <div class="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden flex flex-col">
+
+    <div class="p-4 border-b border-gray-200 bg-gray-50 flex flex-col md:flex-row justify-between items-center gap-4">
+
+      <div class="relative w-full md:w-96">
         <input
           v-model="searchQuery"
-          @input="currentPage = 1; loadAppointments()"
+          @input="currentPage = 1"
           type="text"
-          placeholder="Search by patient, reason, or notes..."
-          class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+          placeholder="Search patient, reason..."
+          class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition-colors shadow-sm"
         />
-        <Icon icon="mdi:magnifying-glass" class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+        <Icon icon="mdi:magnifying-glass" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
       </div>
-      <div class="text-sm text-gray-700">
-        Showing {{ appointmentStore.appointments.length }} of {{ appointmentStore.total }} appointments
+
+      <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+        <div class="text-sm text-gray-500 hidden md:block">
+          {{ filteredAppointments.length }} appointments found
+        </div>
+        <button
+          @click="showAppointmentModal = true"
+          class="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm font-medium whitespace-nowrap"
+        >
+          <Icon icon="mdi:calendar-plus" class="w-5 h-5" />
+          New Appointment
+        </button>
       </div>
     </div>
 
-    <!-- Table -->
-    <table v-if="!appointmentStore.loading" class="min-w-full divide-y divide-gray-200 bg-white shadow-md rounded-lg">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-            Patient
-            <button @click="toggleSort('patientName')" class="ml-1 text-gray-400 hover:text-gray-600">
-              <Icon :icon="sortBy === 'patientName' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4" />
-            </button>
-          </th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-            Date & Time
-            <button @click="toggleSort('appointment_datetime')" class="ml-1 text-gray-400 hover:text-gray-600">
-              <Icon :icon="sortBy === 'appointment_datetime' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4" />
-            </button>
-          </th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-            Reason
-            <button @click="toggleSort('reason')" class="ml-1 text-gray-400 hover:text-gray-600">
-              <Icon :icon="sortBy === 'reason' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4" />
-            </button>
-          </th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tests</th>
-          <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-        </tr>
-      </thead>
-      <tbody class="bg-white divide-y divide-gray-200">
-        <template v-for="[dateKey, groupAppts] in Object.entries(groupedAppointments)" :key="dateKey">
-          <tr class="bg-gray-100">
-            <td :colspan="5" class="px-6 py-2 text-sm font-semibold text-gray-700">
-              {{ formatDate(dateKey) }} ({{ groupAppts.length }} appointment{{ groupAppts.length > 1 ? 's' : '' }})
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-100 text-gray-700">
+          <tr>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider cursor-pointer hover:text-indigo-600" @click="toggleSort('appointment_datetime')">
+              Time <Icon icon="mdi:sort" class="inline w-3 h-3" />
+            </th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider">
+              Patient
+            </th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider cursor-pointer hover:text-indigo-600" @click="toggleSort('reason')">
+              Reason <Icon icon="mdi:sort" class="inline w-3 h-3" />
+            </th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider">
+              Tests & Flags
+            </th>
+            <th scope="col" class="px-6 py-3 text-right text-xs font-bold uppercase tracking-wider">
+              Action
+            </th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          <template v-for="[dateKey, groupAppts] in Object.entries(groupedAppointments)" :key="dateKey">
+            <tr class="bg-gray-50 border-b border-gray-200">
+              <td colspan="5" class="px-6 py-2 text-sm font-semibold text-gray-800">
+                <div class="flex items-center gap-2">
+                  <Icon icon="mdi:calendar-blank" class="w-4 h-4 text-indigo-500" />
+                  {{ formatDate(dateKey) }}
+                </div>
+              </td>
+            </tr>
+
+            <tr v-for="appt in groupAppts" :key="appt.id" class="hover:bg-indigo-50/30 transition-colors group">
+              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-600">
+                {{ formatTime(appt.appointment_datetime) }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex items-center">
+                  <div class="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs mr-3">
+                    {{ getPatientName(appt.patient_id).charAt(0) }}
+                  </div>
+                  <div class="text-sm font-medium text-gray-900">
+                    {{ getPatientName(appt.patient_id) }}
+                  </div>
+                  <Icon v-if="getPatient(appt.patient_id)?.gender === 'M'" icon="mdi:gender-male" class="w-4 h-4 ml-2 text-blue-500" />
+                  <Icon v-if="getPatient(appt.patient_id)?.gender === 'F'" icon="mdi:gender-female" class="w-4 h-4 ml-2 text-pink-500" />
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                {{ appt.reason || 'Visit' }}
+                <div v-if="appt.notes" class="text-xs text-gray-400 truncate max-w-[150px]">{{ appt.notes }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="(badge, idx) in getTestBadges(appt)"
+                    :key="idx"
+                    class="px-2 py-0.5 rounded text-xs font-medium border"
+                    :class="badge.color"
+                  >
+                    {{ badge.label }}
+                  </span>
+                  <span v-if="getTestBadges(appt).length === 0" class="text-gray-400 text-xs italic">No tests</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <button @click="openPatient(appt.patient_id)" class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-md transition-colors">
+                  View
+                </button>
+              </td>
+            </tr>
+          </template>
+          <tr v-if="filteredAppointments.length === 0">
+            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+              <Icon icon="mdi:calendar-remove" class="w-12 h-12 mx-auto text-gray-300 mb-2" />
+              No appointments found.
             </td>
           </tr>
-          <tr
-            v-for="(appointment, index) in groupAppts"
-            :key="appointment.id"
-            class="hover:bg-gray-50 cursor-pointer transition-colors border-b"
-            :class="{ 'border-gray-200': index === groupAppts.length - 1 }"
-            @click="openModal(appointment)"
-          >
-<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-  <div class="flex items-center">
-    <!-- Safe name lookup -->
-    {{ getPatientName(appointment.patient_id) }}
-    <Icon
-      v-if="getGenderIcon(appointment.patient_id)"
-      :icon="getGenderIcon(appointment.patient_id)"
-      :class="['w-4 h-4 ml-2', getGenderIcon(appointment.patient_id) === 'mdi:gender-male' ? 'text-blue-500' : 'text-pink-500']"
-    />
-  </div>
-</td>
-
-
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-b rounded" :class="[
-                { 'border-transparent': index < groupAppts.length - 1 },
-                timeColors[index % timeColors.length]
-              ]">
-              {{ formatTime(appointment.appointment_datetime) }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
-              {{ appointment.reason }}
-            </td>
-
-<!-- Tests Column - Fixed & Beautiful -->
-<td class="px-6 py-4 whitespace-nowrap text-sm">
-  <div class="flex flex-wrap gap-1.5">
-    <span v-if="appointment.consultation" class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-      CS
-    </span>
-    <span v-if="appointment.ecg" class="px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-100 text-cyan-800">
-      ECG
-    </span>
-    <span v-if="appointment.echo" class="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-      ECHO
-    </span>
-    <span v-if="appointment.abpm" class="px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-      ABPM
-    </span>
-    <span v-if="appointment.stressTest" class="px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
-      STRESS TEST
-    </span>
-    <span v-if="!appointment.consultation && !appointment.ecg && !appointment.echo && !appointment.abpm && !appointment.stressTest"
-          class="text-gray-400 text-xs italic">
-      No tests
-    </span>
-  </div>
-</td>
-
-
-            <!-- <td class="px-6 py-4 whitespace-nowrap text-sm border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }"> -->
-              <!-- <div v-if="getTestBadges(appointment).length" class="flex flex-wrap gap-1"> -->
-                <!-- <span -->
-                  <!-- v-for="badge in getTestBadges(appointment)" -->
-                  <!-- :key="badge.label" -->
-                  <!-- :class="['px-2 py-1 rounded-full text-xs font-semibold', badge.color]" -->
-                <!-- > -->
-                  <!-- {{ badge.label }} -->
-                <!-- </span> -->
-              <!-- </div> -->
-              <!-- <span v-else class="text-gray-400 text-xs italic">No tests</span> -->
-            <!-- </td> -->
-            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium border-b" :class="{ 'border-transparent': index < groupAppts.length - 1 }">
-              <button
-                @click.stop="openModal(appointment)"
-                class="text-indigo-600 hover:text-indigo-900"
-              >
-                View Details
-              </button>
-            </td>
-          </tr>
-        </template>
-      </tbody>
-    </table>
-
-    <div v-else class="text-center py-8">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
-      <p class="mt-2 text-gray-500">Loading appointments...</p>
+        </tbody>
+      </table>
     </div>
 
-    <!-- Pagination -->
-    <div v-if="totalPages > 1" class="mt-4 flex flex-col sm:flex-row justify-between items-center space-y-2 sm:space-y-0">
-      <div class="text-sm text-gray-700">
-        Page {{ currentPage }} of {{ totalPages }}
-      </div>
-      <div class="flex space-x-2">
-        <button
-          @click="goToPage(1)"
-          :disabled="currentPage === 1"
-          class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          First
-        </button>
-        <button
-          @click="prevPage"
-          :disabled="currentPage === 1"
-          class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Prev
-        </button>
-        <span class="px-3 py-1 text-sm text-gray-700">
-          {{ (currentPage - 1) * itemsPerPage + 1 }} - {{ Math.min(currentPage * itemsPerPage, appointmentStore.total) }} of {{ appointmentStore.total }}
-        </span>
-        <button
-          @click="nextPage"
-          :disabled="currentPage === totalPages"
-          class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-        <button
-          @click="goToPage(totalPages)"
-          :disabled="currentPage === totalPages"
-          class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Last
-        </button>
+    <div v-if="totalPages > 1" class="bg-gray-50 px-4 py-3 border-t border-gray-200 flex items-center justify-between sm:px-6">
+      <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+        <div>
+          <p class="text-sm text-gray-700">
+            Page <span class="font-medium">{{ currentPage }}</span> of <span class="font-medium">{{ totalPages }}</span>
+          </p>
+        </div>
+        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+          <button @click="goToPage(currentPage - 1)" :disabled="currentPage === 1" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+            <Icon icon="mdi:chevron-left" class="w-5 h-5" />
+          </button>
+          <button @click="goToPage(currentPage + 1)" :disabled="currentPage === totalPages" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+            <Icon icon="mdi:chevron-right" class="w-5 h-5" />
+          </button>
+        </nav>
       </div>
     </div>
+
+    <NewAppointmentModal :visible="showAppointmentModal" @close="showAppointmentModal = false" @added="handleAppointmentAdded" />
   </div>
 </template>

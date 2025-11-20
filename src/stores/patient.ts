@@ -1,13 +1,13 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import axios from 'axios'
-import type { Patient } from '../types/patient'  // Assume you have Patient type in src/types/patient.ts matching backend
+import type { Patient } from '../types/patient'
 
 export const usePatientStore = defineStore('patient', () => {
   const patients = ref<Patient[]>([])
+  const total = ref(0) // <--- ADD THIS
   const loading = ref(false)
 
-  // Load patients with pagination, sort, search
   async function loadPatients(
     page = 1,
     page_size = 10,
@@ -19,8 +19,13 @@ export const usePatientStore = defineStore('patient', () => {
     try {
       const params: any = { page, page_size, sort_by, sort_dir }
       if (search) params.search = search
+
       const response = await axios.get('/patients', { params })
-      patients.value = response.data.patients  // Backend returns { patients: [...], total: N }
+
+      // Update both patients and total
+      patients.value = response.data.patients
+      total.value = response.data.total // <--- ADD THIS
+
     } catch (error) {
       console.error('Failed to load patients:', error)
       throw error
@@ -28,6 +33,12 @@ export const usePatientStore = defineStore('patient', () => {
       loading.value = false
     }
   }
+
+  // ... keep addPatient, updatePatient, etc. unchanged ...
+
+
+
+
 async function loadWilayas() {
   const response = await axios.get('/wilayas')
   return response.data.wilayas
@@ -146,5 +157,15 @@ async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at
     }
   }
 
-  return { patients, loading, loadPatients, addPatient, updatePatient, deletePatient, getPatient, updatePatientHistory }
+  return {
+    patients,
+    total, // <--- EXPORT THIS
+    loading,
+    loadPatients,
+    addPatient,
+    updatePatient,
+    deletePatient,
+    getPatient
+  }
 })
+

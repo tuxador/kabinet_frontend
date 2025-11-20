@@ -6,7 +6,7 @@ import AppBar from '../components/AppBar.vue'
 import DemographicsHistory from '../components/DemographicsHistory.vue'
 import PatientSchedules from '../components/PatientSchedules.vue'
 import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue'
-import { Icon } from '@iconify/vue' // Ensure Icon is imported if used
+import { Icon } from '@iconify/vue'
 
 const route = useRoute()
 const patientStore = usePatientStore()
@@ -14,17 +14,14 @@ const patientStore = usePatientStore()
 const patient = ref(null)
 const activeTab = ref('demographics')
 
-// FIX 1: Define the tabs array in the script
 const tabs = [
   { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' },
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
   { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
 ]
 
-// Re-added watch logic (based on previous version)
 watch(activeTab, async (newTab) => {
   if (newTab === 'ordonnances' && patient.value) {
-    // Reload patient detailed data when switching to the ordonnances tab
     patient.value = await patientStore.getPatient(route.params.id as string)
   }
 })
@@ -56,6 +53,27 @@ onMounted(async () => {
       </div>
 
       <div v-else>
+
+        <div class="mb-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-3xl font-bold text-gray-900">
+                {{ patient.first_name }} {{ patient.last_name }}
+              </h1>
+
+              <div v-if="patient.tags && patient.tags.length > 0" class="mt-3 flex flex-wrap gap-2">
+                <span
+                  v-for="tag in patient.tags"
+                  :key="tag.id"
+                  class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800 border border-indigo-200"
+                >
+                  <Icon icon="mdi:tag" class="w-3 h-3 mr-1 opacity-70" />
+                  {{ tag.tag }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="border-b border-gray-200 mb-8">
           <nav class="flex space-x-8">
             <button
