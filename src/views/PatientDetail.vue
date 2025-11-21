@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { usePatientStore } from '../stores/patient'
 import AppBar from '../components/AppBar.vue'
@@ -29,17 +29,44 @@ watch(activeTab, async (newTab) => {
 onMounted(async () => {
   patient.value = await patientStore.getPatient(route.params.id as string)
 })
+
+// Gender Icon Logic
+const genderIcon = computed(() => {
+  if (!patient.value?.gender) return 'mdi:account-circle-outline'
+  const g = patient.value.gender
+  if (g === 'F' || g === 'FEMALE') return 'mdi:face-woman'
+  if (g === 'M' || g === 'MALE') return 'mdi:face-man'
+  return 'mdi:face-man-shimmer' // 'O' or other
+})
+
+const genderColor = computed(() => {
+  if (!patient.value?.gender) return 'text-gray-400'
+  const g = patient.value.gender
+  if (g === 'F' || g === 'FEMALE') return 'text-pink-500'
+  if (g === 'M' || g === 'MALE') return 'text-blue-500'
+  return 'text-purple-500'
+})
+
+// Date Formatter
+const formatDate = (d: string) => {
+  if (!d) return 'N/A'
+  return new Date(d).toLocaleDateString('fr-FR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  })
+}
 </script>
 
 <template>
   <div class="min-h-screen bg-gray-50">
     <AppBar />
 
-    <div class="bg-white border-b">
+    <div class="bg-white border-b border-gray-100">
       <div class="container mx-auto px-6 py-3">
-        <nav class="text-sm">
-          <router-link to="/patients" class="text-indigo-600 hover:underline">Patients</router-link>
-          <span class="mx-2 text-gray-500">/</span>
+        <nav class="text-sm flex items-center text-gray-500">
+          <router-link to="/patients" class="hover:text-indigo-600 transition">Patients</router-link>
+          <Icon icon="mdi:chevron-right" class="w-4 h-4 mx-2" />
           <span class="font-medium text-gray-900">
             {{ patient ? `${patient.first_name} ${patient.last_name}` : 'Loading...' }}
           </span>
@@ -48,42 +75,78 @@ onMounted(async () => {
     </div>
 
     <div class="container mx-auto px-6 py-8">
-      <div v-if="!patient" class="text-center py-20 text-xl text-gray-600">
-        Patient not found
+      <div v-if="!patient" class="flex justify-center py-20">
+        <Icon icon="mdi:loading" class="w-10 h-10 animate-spin text-indigo-600" />
       </div>
 
       <div v-else>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-8">
+          <div class="flex flex-col md:flex-row justify-between items-start gap-6">
 
-        <div class="mb-6">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 class="text-3xl font-bold text-gray-900">
-                {{ patient.first_name }} {{ patient.last_name }}
-              </h1>
+            <div class="flex items-start gap-4">
+              <div class="p-3 rounded-full bg-gray-50 border border-gray-100">
+                <Icon :icon="genderIcon" class="w-12 h-12" :class="genderColor" />
+              </div>
+              <div>
+                <h1 class="text-3xl font-bold text-gray-900 flex items-center gap-3">
+                  {{ patient.first_name }} {{ patient.last_name }}
+                </h1>
+                <div v-if="patient.tags && patient.tags.length > 0" class="mt-2 flex flex-wrap gap-2">
+                  <span
+                    v-for="tag in patient.tags"
+                    :key="tag.id"
+                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700"
+                  >
+                    #{{ tag.tag }}
+                  </span>
+                </div>
+              </div>
+            </div>
 
-              <div v-if="patient.tags && patient.tags.length > 0" class="mt-3 flex flex-wrap gap-2">
-                <span
-                  v-for="tag in patient.tags"
-                  :key="tag.id"
-                  class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800 border border-indigo-200"
-                >
-                  <Icon icon="mdi:tag" class="w-3 h-3 mr-1 opacity-70" />
-                  {{ tag.tag }}
-                </span>
+            <div class="flex flex-col sm:flex-row gap-6 md:gap-12 text-gray-600 bg-gray-50/50 px-6 py-4 rounded-xl border border-gray-100/50">
+              <div class="flex items-center gap-3">
+                <div class="p-2 bg-white rounded-lg shadow-sm text-pink-500">
+                  <Icon icon="mdi:cake-variant" class="w-5 h-5" />
+                </div>
+                <div>
+                  <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">Date de naissance</p>
+                  <p class="font-semibold text-gray-900">{{ formatDate(patient.birth) }}</p>
+                </div>
+              </div>
+
+              <div v-if="patient.phone1" class="flex items-center gap-3">
+                <div class="p-2 bg-white rounded-lg shadow-sm text-indigo-500">
+                  <Icon icon="mdi:phone" class="w-5 h-5" />
+                </div>
+                <div>
+                  <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">Téléphone</p>
+                  <p class="font-semibold text-gray-900">{{ patient.phone1 }}</p>
+                </div>
+              </div>
+
+               <div v-if="patient.phone2" class="flex items-center gap-3">
+                <div class="p-2 bg-white rounded-lg shadow-sm text-teal-500">
+                  <Icon icon="mdi:cellphone" class="w-5 h-5" />
+                </div>
+                <div>
+                  <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">Mobile / Autre</p>
+                  <p class="font-semibold text-gray-900">{{ patient.phone2 }}</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
         <div class="border-b border-gray-200 mb-8">
-          <nav class="flex space-x-8">
+          <nav class="flex gap-6">
             <button
               v-for="tab in tabs"
               :key="tab.key"
               @click="activeTab = tab.key"
-              class="py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition"
+              class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200"
               :class="activeTab === tab.key
-                ? 'border-indigo-500 text-indigo-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700'"
+                ? 'border-indigo-600 text-indigo-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
             >
               <Icon :icon="tab.icon" class="w-5 h-5" />
               {{ tab.label }}
@@ -91,21 +154,143 @@ onMounted(async () => {
           </nav>
         </div>
 
-        <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
+        <transition
+          enter-active-class="transition ease-out duration-200"
+          enter-from-class="opacity-0 translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition ease-in duration-150"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 translate-y-1"
+          mode="out-in"
+        >
+          <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
 
-        <PatientSchedules
-          v-else-if="activeTab === 'schedules'"
-          :patient="patient"
-          :patient-id="patient.id"
-        />
+          <PatientSchedules
+            v-else-if="activeTab === 'schedules'"
+            :patient="patient"
+            :patient-id="patient.id"
+          />
 
-        <OrdonnancesCertificates
-          v-else-if="activeTab === 'ordonnances'"
-          :patient="patient"
-          @refresh-patient="patient = patientStore.getPatient(route.params.id as string)"
-        />
+          <OrdonnancesCertificates
+            v-else-if="activeTab === 'ordonnances'"
+            :patient="patient"
+            @refresh-patient="patient = patientStore.getPatient(route.params.id as string)"
+          />
+        </transition>
 
       </div>
     </div>
   </div>
 </template>
+
+<!-- <script setup lang="ts"> -->
+<!-- import { ref, onMounted, watch } from 'vue' -->
+<!-- import { useRoute } from 'vue-router' -->
+<!-- import { usePatientStore } from '../stores/patient' -->
+<!-- import AppBar from '../components/AppBar.vue' -->
+<!-- import DemographicsHistory from '../components/DemographicsHistory.vue' -->
+<!-- import PatientSchedules from '../components/PatientSchedules.vue' -->
+<!-- import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue' -->
+<!-- import { Icon } from '@iconify/vue' -->
+
+<!-- const route = useRoute() -->
+<!-- const patientStore = usePatientStore() -->
+
+<!-- const patient = ref(null) -->
+<!-- const activeTab = ref('demographics') -->
+
+<!-- const tabs = [ -->
+  <!-- { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' }, -->
+  <!-- { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' }, -->
+  <!-- { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' } -->
+<!-- ] -->
+
+<!-- watch(activeTab, async (newTab) => { -->
+  <!-- if (newTab === 'ordonnances' && patient.value) { -->
+    <!-- patient.value = await patientStore.getPatient(route.params.id as string) -->
+  <!-- } -->
+<!-- }) -->
+
+<!-- onMounted(async () => { -->
+  <!-- patient.value = await patientStore.getPatient(route.params.id as string) -->
+<!-- }) -->
+<!-- </script> -->
+
+<!-- <template> -->
+  <!-- <div class="min-h-screen bg-gray-50"> -->
+    <!-- <AppBar /> -->
+
+    <!-- <div class="bg-white border-b"> -->
+      <!-- <div class="container mx-auto px-6 py-3"> -->
+        <!-- <nav class="text-sm"> -->
+          <!-- <router-link to="/patients" class="text-indigo-600 hover:underline">Patients</router-link> -->
+          <!-- <span class="mx-2 text-gray-500">/</span> -->
+          <!-- <span class="font-medium text-gray-900"> -->
+            <!-- {{ patient ? `${patient.first_name} ${patient.last_name}` : 'Loading...' }} -->
+          <!-- </span> -->
+        <!-- </nav> -->
+      <!-- </div> -->
+    <!-- </div> -->
+
+    <!-- <div class="container mx-auto px-6 py-8"> -->
+      <!-- <div v-if="!patient" class="text-center py-20 text-xl text-gray-600"> -->
+        <!-- Patient not found -->
+      <!-- </div> -->
+
+      <!-- <div v-else> -->
+
+        <!-- <div class="mb-6"> -->
+          <!-- <div class="flex flex-col md:flex-row md:items-center justify-between gap-4"> -->
+            <!-- <div> -->
+              <!-- <h1 class="text-3xl font-bold text-gray-900"> -->
+                <!-- {{ patient.first_name }} {{ patient.last_name }} -->
+              <!-- </h1> -->
+
+              <!-- <div v-if="patient.tags && patient.tags.length > 0" class="mt-3 flex flex-wrap gap-2"> -->
+                <!-- <span -->
+                  <!-- v-for="tag in patient.tags" -->
+                  <!-- :key="tag.id" -->
+                  <!-- class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800 border border-indigo-200" -->
+                <!-- > -->
+                  <!-- <Icon icon="mdi:tag" class="w-3 h-3 mr-1 opacity-70" /> -->
+                  <!-- {{ tag.tag }} -->
+                <!-- </span> -->
+              <!-- </div> -->
+            <!-- </div> -->
+          <!-- </div> -->
+        <!-- </div> -->
+        <!-- <div class="border-b border-gray-200 mb-8"> -->
+          <!-- <nav class="flex space-x-8"> -->
+            <!-- <button -->
+              <!-- v-for="tab in tabs" -->
+              <!-- :key="tab.key" -->
+              <!-- @click="activeTab = tab.key" -->
+              <!-- class="py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2 transition" -->
+              <!-- :class="activeTab === tab.key -->
+                <!-- ? 'border-indigo-500 text-indigo-600' -->
+                <!-- : 'border-transparent text-gray-500 hover:text-gray-700'" -->
+            <!-- > -->
+              <!-- <Icon :icon="tab.icon" class="w-5 h-5" /> -->
+              <!-- {{ tab.label }} -->
+            <!-- </button> -->
+          <!-- </nav> -->
+        <!-- </div> -->
+
+        <!-- <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" /> -->
+
+        <!-- <PatientSchedules -->
+          <!-- v-else-if="activeTab === 'schedules'" -->
+          <!-- :patient="patient" -->
+          <!-- :patient-id="patient.id" -->
+        <!-- /> -->
+
+        <!-- <OrdonnancesCertificates -->
+          <!-- v-else-if="activeTab === 'ordonnances'" -->
+          <!-- :patient="patient" -->
+          <!-- @refresh-patient="patient = patientStore.getPatient(route.params.id as string)" -->
+        <!-- /> -->
+
+      <!-- </div> -->
+    <!-- </div> -->
+  <!-- </div> -->
+<!-- </template> -->

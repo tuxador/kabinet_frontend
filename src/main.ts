@@ -15,6 +15,7 @@ import './style.css'  // Global styles (Tailwind, etc.)
 
 // Views (pages)
 import AppointmentsList from './views/AppointmentsList.vue'  // Default dashboard (/)
+import Dashboard from './views/Dashboard.vue'  // Default dashboard (/)
 import PatientList from './views/PatientList.vue'  // /patients
 import PatientDetail from './views/PatientDetail.vue'  // /patient/:id
 import Login from './views/Login.vue'  // /login
@@ -24,7 +25,8 @@ import UserProfile from './views/UserProfile.vue'  // /profile
 const router = createRouter({
   history: createWebHistory(),  // Use HTML5 history mode
   routes: [
-    { path: '/', name: 'Appointments', component: AppointmentsList },  // Default route
+    { path: '/appointments', name: 'Appointments', component: AppointmentsList },  // Default route
+    { path: '/', name: 'Dashboard', component: Dashboard },  // Default route
     { path: '/patients', name: 'Patients', component: PatientList },
     { path: '/patient/:id', name: 'PatientDetail', component: PatientDetail },  // Dynamic ID
     { path: '/login', name: 'Login', component: Login },

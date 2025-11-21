@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { usePatientStore } from '../stores/patient'
-import { Icon } from '@iconify/vue' // Assuming Icon is available and needed
+import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
   patient: any
@@ -10,7 +10,32 @@ const props = defineProps<{
 const patientStore = usePatientStore()
 const isEditing = ref(false)
 
-// Define the form with all fields, including new history and risk factors
+// --- NEW: BMI Computation ---
+const bmi = computed(() => {
+  // Ensure we have valid numbers
+  const weight = props.patient?.weight
+  const heightCm = props.patient?.length
+
+  if (!weight || !heightCm) return null
+
+  // Formula: weight (kg) / [height (m)]^2
+  const heightM = heightCm / 100
+  const value = weight / (heightM * heightM)
+  return value.toFixed(1) // Return with 1 decimal place (e.g., 24.5)
+})
+
+// Optional: Helper to get color/label for BMI
+const getBmiLabel = (value: string | null) => {
+  if (!value) return null
+  const num = parseFloat(value)
+  if (num < 18.5) return { label: 'Insuffisance', color: 'text-blue-600' }
+  if (num < 25) return { label: 'Normal', color: 'text-green-600' }
+  if (num < 30) return { label: 'Surpoids', color: 'text-orange-600' }
+  return { label: 'Obésité', color: 'text-red-600' }
+}
+// ---------------------------
+
+// Define the form with all fields
 const formDemographics = ref({
   first_name: '',
   last_name: '',
@@ -22,245 +47,318 @@ const formDemographics = ref({
   phone2: '',
   profession: '',
   assurance: '',
-  // NEW History Fields
+  // Physical stats
+  weight: null as number | null,
+  length: null as number | null,
+  // History Fields
   surgery_history: '' as string | null,
   allergy: '' as string | null,
-  // NEW Risk Factors
+  // Risk Factors
   hypertension: false,
   diabetes: false,
   dyslipidemia: false,
   smoker: false,
   sedentarity: false,
   heredity: false,
+  obesity: false,
 })
 
-// Define risk factors data for iteration and display in template
+// Define risk factors data
 const riskFactors = [
   { key: 'hypertension', label: 'Hypertension' },
-  { key: 'diabetes', label: 'Diabetes' },
-  { key: 'dyslipidemia', label: 'Dyslipidemia' },
-  { key: 'smoker', label: 'Smoker' },
-  { key: 'sedentarity', label: 'Sedentarity' },
-  { key: 'heredity', label: 'Heredity' }
+  { key: 'diabetes', label: 'Diabète' },
+  { key: 'dyslipidemia', label: 'Dyslipidémie' },
+  { key: 'obesity', label: 'Obésité' },
+  { key: 'smoker', label: 'Tabac' },
+  { key: 'sedentarity', label: 'Sédentarité' },
+  { key: 'heredity', label: 'Hérédité' }
 ] as const
 
-// Helper to get class for risk factors (true=blue, false=gray)
 const getRiskFactorClass = (key: typeof riskFactors[number]['key'], patient: any) => {
-  return patient[key] ? 'text-indigo-600 font-semibold' : 'text-gray-500'
+  return patient[key]
+    ? 'bg-red-50 text-red-700 border-red-100 font-bold'
+    : 'bg-gray-50 text-gray-400 border-gray-100 line-through opacity-60'
 }
 
-// Helper for formatting date (assuming it exists in other files but is needed here)
-const formatDate = (d: string | null) => {
-  if (!d) return 'N/A'
-  try {
-    return new Date(d).toLocaleDateString('fr-FR')
-  } catch {
-    return d // Fallback if date is invalid
-  }
+// Hydrate form data
+const hydrateForm = (p: any) => {
+  if (!p) return
+  Object.assign(formDemographics.value, {
+    first_name: p.first_name || '',
+    last_name: p.last_name || '',
+    birth: p.birth || '',
+    birth_place: p.birth_place || '',
+    gender: p.gender || '',
+    adresse: p.adresse || '',
+    phone1: p.phone1 || '',
+    phone2: p.phone2 || '',
+    profession: p.profession || '',
+    assurance: p.assurance || '',
+    weight: p.weight || null,
+    length: p.length || null,
+    surgery_history: p.surgery_history || '',
+    allergy: p.allergy || '',
+    hypertension: !!p.hypertension,
+    diabetes: !!p.diabete,
+    dyslipidemia: !!p.dyslipidemia,
+    smoker: !!p.smoker,
+    sedentarity: !!p.sedentarity,
+    heredity: !!p.heredity,
+    obesity: !!p.obesity,
+  })
 }
 
+watch(() => props.patient, (p) => hydrateForm(p), { immediate: true })
 
-// Initialize form when patient changes
-watch(() => props.patient, (p) => {
-  if (p) {
-    Object.assign(formDemographics.value, {
-      first_name: p.first_name || '',
-      last_name: p.last_name || '',
-      birth: p.birth || '',
-      birth_place: p.birth_place || '',
-      gender: p.gender || '',
-      adresse: p.adresse || '',
-      phone1: p.phone1 || '',
-      phone2: p.phone2 || '',
-      profession: p.profession || '',
-      assurance: p.assurance || '',
-      // Initialize NEW History Fields
-      surgery_history: p.surgery_history || '',
-      allergy: p.allergy || '',
-      // Initialize NEW Risk Factors (ensure they are boolean)
-      hypertension: !!p.hypertension,
-      diabetes: !!p.diabetes,
-      dyslipidemia: !!p.dyslipidemia,
-      smoker: !!p.smoker,
-      sedentarity: !!p.sedentarity,
-      heredity: !!p.heredity,
-    })
-  }
-}, { immediate: true })
-
-const startEdit = () => isEditing.value = true
+const startEdit = () => {
+  hydrateForm(props.patient)
+  isEditing.value = true
+}
 
 const cancelEdit = () => {
   isEditing.value = false
-  // Re-init form from current patient
-  if (props.patient) {
-    Object.assign(formDemographics.value, {
-      first_name: props.patient.first_name || '',
-      last_name: props.patient.last_name || '',
-      birth: props.patient.birth || '',
-      birth_place: props.patient.birth_place || '',
-      gender: props.patient.gender || '',
-      adresse: props.patient.adresse || '',
-      phone1: props.patient.phone1 || '',
-      phone2: props.patient.phone2 || '',
-      profession: props.patient.profession || '',
-      assurance: props.patient.assurance || '',
-      // Re-init NEW History Fields
-      surgery_history: props.patient.surgery_history || '',
-      allergy: props.patient.allergy || '',
-      // Re-init NEW Risk Factors
-      hypertension: !!props.patient.hypertension,
-      diabetes: !!props.patient.diabetes,
-      dyslipidemia: !!props.patient.dyslipidemia,
-      smoker: !!props.patient.smoker,
-      sedentarity: !!props.patient.sedentarity,
-      heredity: !!props.patient.heredity,
-    })
-  }
+  hydrateForm(props.patient)
 }
 
 const submitEdit = async () => {
-  // Simple validation check, enhance as needed
   if (!formDemographics.value.first_name || !formDemographics.value.last_name) {
     alert('First Name and Last Name are required.')
     return
   }
 
   try {
-    // Payload includes all demographic, history, and risk factor fields
-    const payload = { ...formDemographics.value }
+    const payload = {
+      ...formDemographics.value,
+      diabete: formDemographics.value.diabetes
+    }
 
-    // Assuming the updatePatient action handles the API call correctly
-    // The parent component is responsible for refreshing patient data after this
     await patientStore.updatePatient(props.patient.id, payload)
     isEditing.value = false
   } catch (e) {
     console.error('Failed to update patient:', e)
-    alert('Failed to save changes. Check console for details.')
+    alert('Failed to save changes.')
   }
 }
 </script>
 
 <template>
   <div v-if="patient">
-    <div class="card mb-8">
-      <h2 class="text-xl font-semibold mb-6 text-gray-800 flex justify-between items-center">
-        Demographics
-        <button v-if="!isEditing" @click="startEdit" class="btn-primary">
-          <Icon icon="mdi:pencil" class="w-5 h-5" /> Edit
+    <div class="card bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+      <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+        <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+          <Icon icon="mdi:card-account-details-outline" class="w-5 h-5 text-indigo-600" />
+          Informations Médicales
+        </h2>
+        <button v-if="!isEditing" @click="startEdit" class="text-sm font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition">
+          <Icon icon="mdi:pencil" class="w-4 h-4" /> Modifier
         </button>
-      </h2>
+      </div>
 
-      <form v-if="isEditing" @submit.prevent="submitEdit">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label for="first_name" class="block text-sm font-medium text-gray-700">First Name *</label>
-            <input id="first_name" v-model="formDemographics.first_name" required class="input mt-1" />
-          </div>
-          <div>
-            <label for="last_name" class="block text-sm font-medium text-gray-700">Last Name *</label>
-            <input id="last_name" v-model="formDemographics.last_name" required class="input mt-1" />
-          </div>
-          <div>
-            <label for="birth" class="block text-sm font-medium text-gray-700">Date of Birth</label>
-            <input id="birth" type="date" v-model="formDemographics.birth" class="input mt-1" />
-          </div>
-          <div>
-            <label for="gender" class="block text-sm font-medium text-gray-700">Gender</label>
-            <select id="gender" v-model="formDemographics.gender" class="input mt-1">
-              <option value="M">Male</option>
-              <option value="F">Female</option>
-              <option value="O">Other</option>
-            </select>
-          </div>
-          <div class="md:col-span-2">
-            <label for="surgery_history" class="block text-sm font-medium text-gray-700">Surgery History</label>
-            <textarea id="surgery_history" v-model="formDemographics.surgery_history" rows="3" class="input mt-1" placeholder="Enter patient's surgery history"></textarea>
-          </div>
-          <div class="md:col-span-2">
-            <label for="allergy" class="block text-sm font-medium text-gray-700">Allergy</label>
-            <textarea id="allergy" v-model="formDemographics.allergy" rows="3" class="input mt-1" placeholder="Enter patient's known allergies"></textarea>
+      <div class="p-6">
+        <form v-if="isEditing" @submit.prevent="submitEdit" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label class="label">Prénom</label>
+              <input v-model="formDemographics.first_name" required class="input" />
+            </div>
+            <div>
+              <label class="label">Nom</label>
+              <input v-model="formDemographics.last_name" required class="input" />
+            </div>
+            <div>
+              <label class="label">Date de naissance</label>
+              <input type="date" v-model="formDemographics.birth" class="input" />
+            </div>
+            <div>
+              <label class="label">Genre</label>
+              <select v-model="formDemographics.gender" class="input">
+                <option value="M">Homme</option>
+                <option value="F">Femme</option>
+                <option value="O">Autre</option>
+              </select>
+            </div>
           </div>
 
-          <div class="md:col-span-2 border-t pt-4">
-            <p class="block text-sm font-medium text-gray-700 mb-3">Cardiovascular Risk Factors</p>
-            <div class="flex flex-wrap gap-x-6 gap-y-3">
-              <label v-for="risk in riskFactors" :key="risk.key" class="flex items-center space-x-2">
-                <input type="checkbox" v-model="formDemographics[risk.key]" class="rounded text-indigo-600 focus:ring-indigo-500" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-gray-100">
+            <div>
+              <label class="label">Adresse</label>
+              <input v-model="formDemographics.adresse" class="input" placeholder="Adresse complète" />
+            </div>
+            <div>
+              <label class="label">Profession</label>
+              <input v-model="formDemographics.profession" class="input" placeholder="Profession" />
+            </div>
+            <div>
+              <label class="label">Tél 1</label>
+              <input v-model="formDemographics.phone1" class="input" />
+            </div>
+             <div>
+              <label class="label">Tél 2</label>
+              <input v-model="formDemographics.phone2" class="input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-5 pt-4 border-t border-gray-100">
+            <div>
+               <label class="label">Poids (kg)</label>
+               <input type="number" v-model="formDemographics.weight" class="input" placeholder="ex: 75" />
+            </div>
+            <div>
+               <label class="label">Taille (cm)</label>
+               <input type="number" v-model="formDemographics.length" class="input" placeholder="ex: 175" />
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-gray-100 space-y-4">
+             <div>
+              <label class="label">Antécédents Chirurgicaux</label>
+              <textarea v-model="formDemographics.surgery_history" rows="2" class="input" placeholder="..."></textarea>
+            </div>
+            <div>
+              <label class="label">Allergies</label>
+              <textarea v-model="formDemographics.allergy" rows="2" class="input" placeholder="..."></textarea>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-gray-100">
+            <p class="label mb-3">Facteurs de Risque Cardiovasculaire</p>
+            <div class="flex flex-wrap gap-4">
+              <label v-for="risk in riskFactors" :key="risk.key" class="flex items-center space-x-2 cursor-pointer select-none p-2 rounded hover:bg-gray-50 border border-transparent hover:border-gray-200 transition">
+                <input type="checkbox" v-model="formDemographics[risk.key]" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4" />
                 <span class="text-sm text-gray-700">{{ risk.label }}</span>
               </label>
             </div>
           </div>
 
-          <div class="md:col-span-2 flex justify-end gap-3 pt-4 border-t">
-            <button type="button" @click="cancelEdit" class="btn-secondary">Cancel</button>
-            <button type="submit" class="btn-primary">
-              <Icon icon="mdi:content-save" class="w-5 h-5" /> Save Changes
-            </button>
+          <div class="flex justify-end gap-3 pt-6 border-t border-gray-100">
+            <button type="button" @click="cancelEdit" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Enregistrer</button>
           </div>
+        </form>
+
+        <div v-else class="flex flex-col gap-8">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+            <div class="flex items-start gap-3">
+              <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                 <Icon icon="mdi:briefcase-outline" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Profession</p>
+                <p class="font-medium text-gray-900">{{ patient.profession || 'Non renseigné' }}</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+               <div class="p-2 bg-orange-50 text-orange-600 rounded-lg">
+                 <Icon icon="mdi:map-marker-outline" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Adresse</p>
+                <p class="font-medium text-gray-900 truncate max-w-[150px]" :title="patient.adresse">{{ patient.adresse || 'Non renseigné' }}</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+               <div class="p-2 bg-green-50 text-green-600 rounded-lg">
+                 <Icon icon="mdi:weight-kilogram" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Poids</p>
+                <p class="font-medium text-gray-900">{{ patient.weight ? `${patient.weight} kg` : '--' }}</p>
+              </div>
+            </div>
+
+             <div class="flex items-start gap-3">
+               <div class="p-2 bg-purple-50 text-purple-600 rounded-lg">
+                 <Icon icon="mdi:human-male-height" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs text-gray-500 uppercase font-semibold tracking-wider">Taille</p>
+                <p class="font-medium text-gray-900">{{ patient.length ? `${patient.length} cm` : '--' }}</p>
+              </div>
+            </div>
+
+             <div class="flex items-start gap-3">
+               <div class="p-2 bg-teal-50 text-teal-600 rounded-lg">
+                 <Icon icon="mdi:calculator" class="w-5 h-5" />
+              </div>
+              <div>
+                <p class="text-xs text-gray-500 uppercase font-semibold tracking-wider">IMC</p>
+                <div class="flex items-center gap-2">
+                  <p class="font-bold text-gray-900">{{ bmi || '--' }}</p>
+                  <span v-if="bmi" class="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border"
+                    :class="[getBmiLabel(bmi)?.color, 'bg-white border-current']">
+                    {{ getBmiLabel(bmi)?.label }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <hr class="border-gray-100" />
+
+          <div>
+            <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4 flex items-center gap-2">
+              <Icon icon="mdi:heart-pulse" class="w-4 h-4 text-red-500" />
+              Facteurs de Risque
+            </h3>
+            <div class="flex flex-wrap gap-2">
+              <span
+                v-for="risk in riskFactors"
+                :key="risk.label"
+                class="px-3 py-1.5 rounded-md text-xs border transition-all"
+                :class="getRiskFactorClass(risk.key, patient)"
+              >
+                {{ risk.label }}
+              </span>
+            </div>
+          </div>
+
+          <hr class="border-gray-100" />
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+              <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+                <Icon icon="mdi:hospital-box-outline" class="w-4 h-4 text-indigo-500" />
+                Antécédents Chirurgicaux
+              </h3>
+              <p class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                {{ patient.surgery_history || 'Aucun antécédent signalé.' }}
+              </p>
+            </div>
+
+            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+              <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+                <Icon icon="mdi:alert-circle-outline" class="w-4 h-4 text-amber-500" />
+                Allergies
+              </h3>
+              <p class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                {{ patient.allergy || 'Aucune allergie connue.' }}
+              </p>
+            </div>
+          </div>
+
         </div>
-      </form>
-
-      <div v-else>
-        <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Full Name</dt>
-            <dd class="text-sm text-gray-900">{{ patient.first_name }} {{ patient.last_name }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Date of Birth</dt>
-            <dd class="text-sm text-gray-900">{{ formatDate(patient.birth) }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Gender</dt>
-            <dd class="text-sm text-gray-900">{{ patient.gender }}</dd>
-          </div>
-          </dl>
-
-        <h3 class="text-lg font-semibold mt-8 mb-4 border-t pt-4 text-gray-800">Cardiovascular Risk Factors</h3>
-        <div class="flex flex-wrap gap-x-6 gap-y-3">
-          <span
-            v-for="risk in riskFactors"
-            :key="risk.label"
-            class="text-sm"
-            :class="getRiskFactorClass(risk.key, patient)"
-          >
-            {{ risk.label }}
-          </span>
-        </div>
-
-        <h3 class="text-lg font-semibold mt-8 mb-4 border-t pt-4 text-gray-800">Patient History</h3>
-        <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Surgery History</dt>
-            <dd class="text-base text-gray-900 whitespace-pre-wrap">{{ patient.surgery_history || 'N/A' }}</dd>
-          </div>
-          <div>
-            <dt class="text-sm font-medium text-gray-500">Allergy</dt>
-            <dd class="text-base text-gray-900 whitespace-pre-wrap">{{ patient.allergy || 'N/A' }}</dd>
-          </div>
-        </dl>
-
       </div>
     </div>
-
-    </div>
+  </div>
 </template>
 
-<style lang="css">
-@import '../style.css';
-
-/* Utility classes for consistency - assuming these are defined elsewhere or need to be here */
-.card {
-  @apply bg-white rounded-xl shadow-lg p-6 border border-gray-100;
+<style scoped>
+@reference '../style.css'
+.label {
+  @apply block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5;
 }
 .input {
-  @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500;
+  @apply w-full px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm;
 }
 .btn-primary {
-  @apply bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition flex items-center gap-2;
+  @apply bg-indigo-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition shadow-sm hover:shadow focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2;
 }
 .btn-secondary {
-  @apply bg-gray-200 text-gray-700 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-300 transition;
+  @apply bg-white text-gray-700 border border-gray-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition;
 }
 </style>
