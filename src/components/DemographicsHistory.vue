@@ -10,21 +10,16 @@ const props = defineProps<{
 const patientStore = usePatientStore()
 const isEditing = ref(false)
 
-// --- NEW: BMI Computation ---
+// --- BMI Computation ---
 const bmi = computed(() => {
-  // Ensure we have valid numbers
   const weight = props.patient?.weight
   const heightCm = props.patient?.length
-
   if (!weight || !heightCm) return null
-
-  // Formula: weight (kg) / [height (m)]^2
   const heightM = heightCm / 100
   const value = weight / (heightM * heightM)
-  return value.toFixed(1) // Return with 1 decimal place (e.g., 24.5)
+  return value.toFixed(1)
 })
 
-// Optional: Helper to get color/label for BMI
 const getBmiLabel = (value: string | null) => {
   if (!value) return null
   const num = parseFloat(value)
@@ -51,6 +46,7 @@ const formDemographics = ref({
   weight: null as number | null,
   length: null as number | null,
   // History Fields
+  history: '' as string | null,        // <--- Added
   surgery_history: '' as string | null,
   allergy: '' as string | null,
   // Risk Factors
@@ -96,6 +92,7 @@ const hydrateForm = (p: any) => {
     assurance: p.assurance || '',
     weight: p.weight || null,
     length: p.length || null,
+    history: p.history || '',             // <--- Added
     surgery_history: p.surgery_history || '',
     allergy: p.allergy || '',
     hypertension: !!p.hypertension,
@@ -212,12 +209,16 @@ const submitEdit = async () => {
 
           <div class="pt-4 border-t border-gray-100 space-y-4">
              <div>
+              <label class="label">Antécédents Médicaux</label>
+              <textarea v-model="formDemographics.history" rows="3" class="input" placeholder="Antécédents médicaux..."></textarea>
+            </div>
+             <div>
               <label class="label">Antécédents Chirurgicaux</label>
-              <textarea v-model="formDemographics.surgery_history" rows="2" class="input" placeholder="..."></textarea>
+              <textarea v-model="formDemographics.surgery_history" rows="2" class="input" placeholder="Interventions chirurgicales..."></textarea>
             </div>
             <div>
               <label class="label">Allergies</label>
-              <textarea v-model="formDemographics.allergy" rows="2" class="input" placeholder="..."></textarea>
+              <textarea v-model="formDemographics.allergy" rows="2" class="input" placeholder="Allergies connues..."></textarea>
             </div>
           </div>
 
@@ -295,7 +296,6 @@ const submitEdit = async () => {
                 </div>
               </div>
             </div>
-
           </div>
 
           <hr class="border-gray-100" />
@@ -319,14 +319,24 @@ const submitEdit = async () => {
 
           <hr class="border-gray-100" />
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+             <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
+              <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+                <Icon icon="mdi:clipboard-text-clock-outline" class="w-4 h-4 text-blue-500" />
+                Antécédents Médicaux
+              </h3>
+              <p class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
+                {{ patient.history || 'Aucun antécédent médical signalé.' }}
+              </p>
+            </div>
+
             <div class="bg-gray-50 rounded-xl p-4 border border-gray-100">
               <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
                 <Icon icon="mdi:hospital-box-outline" class="w-4 h-4 text-indigo-500" />
-                Antécédents Chirurgicaux
+                Antécédents Chir.
               </h3>
               <p class="text-sm text-gray-700 whitespace-pre-wrap leading-relaxed">
-                {{ patient.surgery_history || 'Aucun antécédent signalé.' }}
+                {{ patient.surgery_history || 'Aucun antécédent chirurgical.' }}
               </p>
             </div>
 
@@ -348,7 +358,9 @@ const submitEdit = async () => {
 </template>
 
 <style scoped>
+
 @reference '../style.css'
+
 .label {
   @apply block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5;
 }
