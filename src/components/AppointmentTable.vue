@@ -24,7 +24,7 @@ const loadData = async () => {
   // since the backend 'list_appointments' doesn't natively support name search yet.
   await Promise.all([
     appointmentStore.loadAppointments(1, 200, 'appointment_datetime', 'desc'),
-    patientStore.loadPatients(1, 1000) // Load patients to resolve names
+    patientStore.loadPatients(1, 100) // Load patients to resolve names
   ])
 }
 

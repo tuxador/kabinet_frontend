@@ -1,3 +1,4 @@
+<!-- src/components/AppBar.vue -->
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -36,34 +37,52 @@ const closeSidebar = () => (showSidebar.value = false)
 </script>
 
 <template>
-  <nav class="bg-linear-to-r from-cyan-500 to-teal-800 text-white shadow-lg sticky top-0 z-30">
+  <nav class="bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-xl sticky top-0 z-40">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div class="flex justify-between h-16">
-        <!-- Logo / Title -->
-        <div class="flex items-center">
+      <div class="flex items-center justify-between h-16">
+
+        <!-- LEFT: Hamburger + Logo -->
+        <div class="flex items-center space-x-4">
+          <!-- Hamburger (only when logged in) -->
+          <button
+            v-if="authStore.isLoggedIn"
+            @click="toggleSidebar"
+            class="p-2 rounded-lg hover:bg-white/20 transition lg:hidden"
+          >
+            <Icon icon="mdi:menu" class="w-7 h-7" />
+          </button>
+
+          <!-- Always visible hamburger for large screens too (optional elegance) -->
+          <button
+            @click="toggleSidebar"
+            class="hidden lg:block p-2 rounded-lg hover:bg-white/20 transition"
+          >
+            <Icon icon="mdi:menu" class="w-6 h-6" />
+          </button>
+
+          <!-- Title -->
           <button @click="goHome" class="text-2xl font-bold hover:opacity-80 transition">
             Kabinet
           </button>
         </div>
 
-        <!-- Right side: User or Login -->
+        <!-- RIGHT: User Profile / Login -->
         <div class="flex items-center space-x-6">
           <div v-if="!authStore.isLoggedIn">
-            <button @click="router.push('/login')" class="hover:bg-white/20 px-4 py-2 rounded-md transition">
-              Login
+            <button @click="router.push('/login')" class="hover:bg-white/20 px-4 py-2 rounded-md transition font-medium">
+              Se connecter
             </button>
           </div>
 
-          <div v-else class="flex items-center space-x-4">
-            <!-- User name + icon -->
-            <div class="flex items-center space-x-2 cursor-pointer hover:bg-white/20 px-3 py-1 rounded-md transition"
+          <div v-else class="flex items-center space-x-3">
+            <div class="hidden sm:flex items-center space-x-2 cursor-pointer hover:bg-white/20 px-3 py-1.5 rounded-lg transition"
                  @click="goToProfile">
               <Icon icon="mdi:account-circle" class="w-8 h-8" />
-              <span class="font-medium">{{ authStore.user?.full_name || authStore.user?.username || 'User' }}</span>
+              <span class="font-medium">{{ authStore.user?.full_name || authStore.user?.username }}</span>
             </div>
 
-            <!-- Hamburger menu -->
-            <button @click="toggleSidebar" class="p-2 hover:bg-white/20 rounded-md transition">
+            <!-- Mobile-only hamburger (fallback if left one hidden) -->
+            <button @click="toggleSidebar" class="lg:hidden p-2 hover:bg-white/20 rounded-lg transition">
               <Icon icon="mdi:menu" class="w-7 h-7" />
             </button>
           </div>
@@ -72,45 +91,73 @@ const closeSidebar = () => (showSidebar.value = false)
     </div>
   </nav>
 
-  <!-- Sidebar Menu -->
+  <!-- Elegant Sidebar Overlay -->
   <Teleport to="body">
-    <div v-if="showSidebar" class="fixed inset-0 z-50 flex" @click.self="closeSidebar">
-      <div class="w-64 bg-white shadow-2xl">
-        <div class="p-5 border-b">
-          <div class="flex items-center space-x-3">
-            <Icon icon="mdi:account-circle" class="w-10 h-10 text-cyan-600" />
-            <div>
-              <p class="font-semibold text-gray-900">{{ authStore.user?.full_name || 'Doctor' }}</p>
-              <p class="text-sm text-gray-500">@{{ authStore.user?.username }}</p>
+    <transition
+      enter-active-class="transition ease-out duration-200"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition ease-in duration-150"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="showSidebar"
+        class="fixed inset-0 z-50 flex"
+        @click.self="closeSidebar"
+      >
+        <!-- Sidebar Panel -->
+        <transition
+          enter-active-class="transition ease-out duration-300"
+          enter-from-class="-translate-x-full"
+          enter-to-class="translate-x-0"
+          leave-active-class="transition ease-in duration-300"
+          leave-from-class="translate-x-0"
+          leave-to-class="-translate-x-full"
+        >
+          <div class="w-72 bg-white shadow-2xl h-full overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+              <div class="flex items-center space-x-4">
+                <Icon icon="mdi:account-circle" class="w-14 h-14 text-cyan-600" />
+                <div>
+                  <p class="font-bold text-xl text-gray-900">{{ authStore.user?.full_name || 'Docteur' }}</p>
+                  <p class="text-sm text-gray-500">@{{ authStore.user?.username }}</p>
+                </div>
+              </div>
             </div>
+
+            <nav class="p-4 space-y-1">
+              <button @click="goToPatients" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+                <Icon icon="mdi:account-group" class="w-6 h-6 text-cyan-600" />
+                <span class="font-medium">Patients</span>
+              </button>
+              <button @click="goToAppointments" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+                <Icon icon="mdi:calendar-clock" class="w-6 h-6 text-cyan-600" />
+                <span class="font-medium">Rendez-vous</span>
+              </button>
+              <button @click="showPatientModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+                <Icon icon="mdi:account-plus" class="w-6 h-6 text-cyan-600" />
+                <span class="font-medium">Nouveau patient</span>
+              </button>
+              <button @click="showAppointmentModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+                <Icon icon="mdi:calendar-plus" class="w-6 h-6 text-cyan-600" />
+                <span class="font-medium">Nouveau RDV</span>
+              </button>
+
+              <hr class="my-6 border-gray-200">
+
+              <button @click="logout" class="w-full text-left px-5 py-3.5 text-red-600 hover:bg-red-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+                <Icon icon="mdi:logout" class="w-6 h-6" />
+                <span class="font-medium">Déconnexion</span>
+              </button>
+            </nav>
           </div>
-        </div>
-        <nav class="p-4 space-y-2">
-          <button @click="goToPatients" class="w-full text-left px-4 py-3 text-gray-700 hover:bg-cyan-50 rounded-lg transition flex items-center space-x-3">
-            <Icon icon="mdi:account-group" class="w-5 h-5" />
-            <span>Patients</span>
-          </button>
-          <button @click="goToAppointments" class="w-full text-left px-4 py-3 text-gray-700 hover:bg-cyan-50 rounded-lg transition flex items-center space-x-3">
-            <Icon icon="mdi:calendar-clock" class="w-5 h-5" />
-            <span>Appointments</span>
-          </button>
-          <button @click="showPatientModal = true; closeSidebar()" class="w-full text-left px-4 py-3 text-gray-700 hover:bg-cyan-50 rounded-lg transition flex items-center space-x-3">
-            <Icon icon="mdi:account-plus" class="w-5 h-5" />
-            <span>New Patient</span>
-          </button>
-          <button @click="showAppointmentModal = true; closeSidebar()" class="w-full text-left px-4 py-3 text-gray-700 hover:bg-cyan-50 rounded-lg transition flex items-center space-x-3">
-            <Icon icon="mdi:calendar-plus" class="w-5 h-5" />
-            <span>New Appointment</span>
-          </button>
-          <hr class="my-4 border-gray-200">
-          <button @click="logout" class="w-full text-left px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg transition flex items-center space-x-3">
-            <Icon icon="mdi:logout" class="w-5 h-5" />
-            <span>Logout</span>
-          </button>
-        </nav>
+        </transition>
+
+        <!-- Backdrop -->
+        <div class="flex-1 bg-black/30" @click="closeSidebar"></div>
       </div>
-      <div class="flex-1" @click="closeSidebar"></div>
-    </div>
+    </transition>
   </Teleport>
 
   <NewPatientModal :visible="showPatientModal" @close="showPatientModal = false" @added="showPatientModal = false" />

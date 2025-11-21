@@ -39,7 +39,7 @@ const form = ref({
 
 onMounted(() => {
   if (patientStore.patients.length === 0) {
-    patientStore.loadPatients(1, 1000)
+    patientStore.loadPatients(1, 100)
   }
 })
 

@@ -8,13 +8,14 @@ export const usePatientStore = defineStore('patient', () => {
   const total = ref(0) // <--- ADD THIS
   const loading = ref(false)
 
-  async function loadPatients(
+async function loadPatients(
     page = 1,
     page_size = 10,
-    sort_by = 'name',
+    sort_by = 'last_name', // Changed from 'name'
     sort_dir = 'asc',
     search = ''
   ): Promise<void> {
+
     loading.value = true
     try {
       const params: any = { page, page_size, sort_by, sort_dir }

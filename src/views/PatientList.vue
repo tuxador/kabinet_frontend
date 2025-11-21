@@ -11,10 +11,13 @@ const router = useRouter()
 const patientStore = usePatientStore()
 const appointmentStore = useAppointmentStore()
 
+
 const searchQuery = ref('')
-const sortBy = ref<'name' | 'birth' | 'lastConsultation'>('name')
+const sortBy = ref<'last_name' | 'birth' | 'lastConsultation'>('last_name')  // Fixed: 'name' -> 'last_name'
 const sortDir = ref<'asc' | 'desc'>('asc')
 const currentPage = ref(1)
+
+
 const itemsPerPage = 10
 const error = ref<string | null>(null)
 
@@ -62,8 +65,9 @@ const nextPage = () => goToPage(currentPage.value + 1)
 const prevPage = () => goToPage(currentPage.value - 1)
 // ------------------------
 
-const toggleSort = (field: 'name' | 'birth' | 'lastConsultation') => {
+const toggleSort = (field: 'last_name' | 'birth' | 'lastConsultation') => { // Fixed: 'name' -> 'last_name'
   if (sortBy.value === field) {
+
     sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
   } else {
     sortBy.value = field
@@ -135,12 +139,16 @@ const getLastConsultation = (patientId: string): string => {
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-indigo-600" @click="toggleSort('name')">
-                  <div class="flex items-center gap-1">
-                    Name <Icon :icon="sortBy === 'name' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4" />
-                  </div>
-                </th>
-                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-indigo-600" @click="toggleSort('birth')">
+
+<th      @click="toggleSort('last_name')" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer select-none"
+              >
+                Full Name
+                <Icon
+                  :icon="sortBy === 'last_name' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4"
+                />
+              </th>
+
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-indigo-600" @click="toggleSort('birth')">
                   <div class="flex items-center gap-1">
                     DOB <Icon :icon="sortBy === 'birth' ? (sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin') : 'mdi:arrow-up-down-thin'" class="w-4 h-4" />
                   </div>
