@@ -18,23 +18,33 @@ const certificats = computed(() => props.patient?.certificats || [])
 const arrets = computed(() => props.patient?.arrets || [])
 const stomatos = computed(() => props.patient?.stomatos || [])
 
+// Collapsible Sections State
+const expandedSections = ref({
+  ordonnances: true,
+  certificats: false,
+  arrets: false,
+  stomatos: false
+})
+
+const toggleSection = (section: keyof typeof expandedSections.value) => {
+  expandedSections.value[section] = !expandedSections.value[section]
+}
+
+// Modals state
 const showOrdo = ref(false)
 const showCert = ref(false)
 const showArret = ref(false)
 const showStomato = ref(false)
-const isEditingArret = ref(false) // Track edit mode
+const isEditingArret = ref(false)
 
 const today = new Date().toISOString().split('T')[0]
 
-// --- Forms ---
+// --- Forms (Same as before) ---
 const ordoForm = ref({
   date: today,
   medications: [{ medoc: '', poso: '', qsp: '' }]
 })
-
 const certForm = ref({ notes: '' })
-
-// Arret Form (Includes ID for editing)
 const arretForm = ref({
   id: null as number | null,
   start_date: today,
@@ -42,10 +52,9 @@ const arretForm = ref({
   reason: '',
   prolongation: false
 })
-
 const stomatoForm = ref({ date: today, findings: '', treatment: '' })
 
-// --- Helpers ---
+// --- Helpers (Same as before) ---
 const formatDate = (d: string | Date | null) => {
   if (!d) return 'N/A'
   return format(new Date(d), 'dd/MM/yyyy')
@@ -67,11 +76,8 @@ const computedArretDuration = computed(() => {
 const resetForms = () => {
   ordoForm.value = { date: today, medications: [{ medoc: '', poso: '', qsp: '' }] }
   certForm.value = { notes: '' }
-
-  // Reset Arret
   isEditingArret.value = false
   arretForm.value = { id: null, start_date: today, end_date: today, reason: '', prolongation: false }
-
   stomatoForm.value = { date: today, findings: '', treatment: '' }
 }
 
@@ -86,25 +92,21 @@ const openPdf = (path: string) => {
   }
 }
 
-// --- Specific Arret Logic ---
-
+// --- Actions (Same as before) ---
 const openArretModal = (arret?: any) => {
   resetForms()
   if (arret) {
-    // Edit Mode
     isEditingArret.value = true
     const start = new Date(arret.arret_date)
-    const end = addDays(start, arret.duration - 1) // Calculate end date from duration
-
+    const end = addDays(start, arret.duration - 1)
     arretForm.value = {
       id: arret.id,
-      start_date: arret.arret_date, // Assuming ISO string from backend
+      start_date: arret.arret_date,
       end_date: end.toISOString().split('T')[0],
       reason: arret.observation || '',
       prolongation: arret.prolongation
     }
   } else {
-    // Create Mode
     isEditingArret.value = false
     arretForm.value = { id: null, start_date: today, end_date: today, reason: '', prolongation: false }
   }
@@ -130,13 +132,10 @@ const submitArret = async () => {
     }
 
     if (isEditingArret.value && arretForm.value.id) {
-      // UPDATE
       await axios.put(`/arrets/${arretForm.value.id}`, payload)
     } else {
-      // CREATE
       await axios.post('/arrets/', { ...payload, patient_id: props.patient.id })
     }
-
     showArret.value = false
     resetForms()
     refresh()
@@ -145,9 +144,6 @@ const submitArret = async () => {
     alert('Erreur lors de la sauvegarde de l\'arrêt')
   }
 }
-
-
-
 
 const createOrdonnance = async () => {
   try {
@@ -192,8 +188,6 @@ const createCertificat = async () => {
   }
 }
 
-
-
 const createStomato = async () => {
   try {
     const payload = {
@@ -224,9 +218,6 @@ const deleteItem = async (endpoint: string, id: number) => {
   }
 }
 
-
-
-// Actions for Ordonnance lines
 const addMedicationLine = () => {
   if (ordoForm.value.medications.length < 15) {
     ordoForm.value.medications.push({ medoc: '', poso: '', qsp: '' })
@@ -237,169 +228,207 @@ const removeMedicationLine = (index: number) => {
     ordoForm.value.medications.splice(index, 1)
   }
 }
-
-
-
-
-
-
-
-
-
-
 </script>
 
 <template>
-  <div class="space-y-12 py-6">
+  <div class="space-y-6 py-6">
 
-
-
-    <section>
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Ordonnances</h2>
-        <button @click="showOrdo = true; resetForms()" class="btn-primary">
-          + Nouvelle ordonnance
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div
+        @click="toggleSection('ordonnances')"
+        class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none"
+      >
+        <div class="flex items-center gap-3">
+          <Icon
+            icon="mdi:chevron-down"
+            class="w-6 h-6 text-gray-400 transition-transform duration-300"
+            :class="{ '-rotate-90': !expandedSections.ordonnances }"
+          />
+          <h2 class="text-xl font-bold text-gray-800">Ordonnances</h2>
+          <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ ordonnances.length }}</span>
+        </div>
+        <button @click.stop="showOrdo = true; resetForms()" class="btn-secondary text-sm py-1.5 px-3">
+          + Nouvelle
         </button>
       </div>
-      <div v-if="ordonnances.length" class="space-y-4">
-        <div v-for="o in ordonnances" :key="o.id" class="card">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="font-semibold text-lg">{{ o.medoc1 || 'Médicaments multiples' }} ...</p>
-              <p class="text-xs text-gray-500 mt-1">Date: {{ formatDate(o.ordonnance_date) }}</p>
-            </div>
-            <div class="flex gap-2">
-              <button @click="openPdf(`ordonnances/api/patients/${props.patient.slug}/ordonnances/${o.id}`)" class="btn-pdf">PDF</button>
-              <button @click="deleteItem('ordonnances', o.id)" class="btn-delete">Supprimer</button>
+
+      <div v-show="expandedSections.ordonnances" class="px-6 pb-6 pt-2 border-t border-gray-100 bg-gray-50/30">
+        <div v-if="ordonnances.length" class="grid grid-cols-1 gap-4">
+          <div v-for="o in ordonnances" :key="o.id" class="card hover:shadow-md transition bg-white">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="font-semibold text-lg text-gray-900">{{ o.medoc1 || 'Médicaments multiples' }} ...</p>
+                <p class="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                  <Icon icon="mdi:calendar" class="w-3 h-3" />
+                  {{ formatDate(o.ordonnance_date) }}
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <button @click="openPdf(`ordonnances/api/patients/${props.patient.slug}/ordonnances/${o.id}`)" class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" title="PDF">
+                  <Icon icon="mdi:file-pdf-box" class="w-5 h-5" />
+                </button>
+                <button @click="deleteItem('ordonnances', o.id)" class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" title="Supprimer">
+                  <Icon icon="mdi:trash-can" class="w-5 h-5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
+        <p v-else class="text-gray-500 italic py-4 text-center">Aucune ordonnance enregistrée.</p>
       </div>
-      <p v-else class="text-gray-500 italic">Aucune ordonnance enregistrée.</p>
     </section>
 
-    <section>
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Certificats médicaux</h2>
-        <button @click="showCert = true; resetForms()" class="btn-primary">
-          + Nouveau certificat
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div
+        @click="toggleSection('certificats')"
+        class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none"
+      >
+        <div class="flex items-center gap-3">
+          <Icon
+            icon="mdi:chevron-down"
+            class="w-6 h-6 text-gray-400 transition-transform duration-300"
+            :class="{ '-rotate-90': !expandedSections.certificats }"
+          />
+          <h2 class="text-xl font-bold text-gray-800">Certificats médicaux</h2>
+          <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ certificats.length }}</span>
+        </div>
+        <button @click.stop="showCert = true; resetForms()" class="btn-secondary text-sm py-1.5 px-3">
+          + Nouveau
         </button>
       </div>
-      <div v-if="certificats.length" class="space-y-4">
-        <div v-for="c in certificats" :key="c.id" class="card">
-          <div class="flex justify-between items-start">
-            <div class="max-w-2xl">
-              <p class="font-semibold text-lg">Certificat Médical</p>
-              <p class="text-gray-600 truncate">{{ c.declaration }}</p>
-              <p class="text-xs text-gray-500 mt-1">Émis le {{ formatDate(c.certificat_date) }}</p>
-            </div>
-            <div class="flex gap-2">
-              <button @click="openPdf(`certificats/api/patients/${props.patient.slug}/certificats/${c.id}`)" class="btn-pdf">PDF</button>
-              <button @click="deleteItem('certificats', c.id)" class="btn-delete">Supprimer</button>
+
+      <div v-show="expandedSections.certificats" class="px-6 pb-6 pt-2 border-t border-gray-100 bg-gray-50/30">
+        <div v-if="certificats.length" class="grid grid-cols-1 gap-4">
+          <div v-for="c in certificats" :key="c.id" class="card hover:shadow-md transition bg-white">
+            <div class="flex justify-between items-start">
+              <div class="max-w-2xl">
+                <p class="font-semibold text-lg text-gray-900">Certificat Médical</p>
+                <p class="text-gray-600 truncate mt-1">{{ c.declaration }}</p>
+                <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                  <Icon icon="mdi:calendar" class="w-3 h-3" />
+                  Émis le {{ formatDate(c.certificat_date) }}
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <button @click="openPdf(`certificats/api/patients/${props.patient.slug}/certificats/${c.id}`)" class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" title="PDF">
+                  <Icon icon="mdi:file-pdf-box" class="w-5 h-5" />
+                </button>
+                <button @click="deleteItem('certificats', c.id)" class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" title="Supprimer">
+                  <Icon icon="mdi:trash-can" class="w-5 h-5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
+        <p v-else class="text-gray-500 italic py-4 text-center">Aucun certificat enregistré.</p>
       </div>
-      <p v-else class="text-gray-500 italic">Aucun certificat enregistré.</p>
     </section>
 
-
-
-
-    <section>
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Arrêts de travail</h2>
-        <button @click="openArretModal()" class="btn-primary">
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div
+        @click="toggleSection('arrets')"
+        class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none"
+      >
+        <div class="flex items-center gap-3">
+          <Icon
+            icon="mdi:chevron-down"
+            class="w-6 h-6 text-gray-400 transition-transform duration-300"
+            :class="{ '-rotate-90': !expandedSections.arrets }"
+          />
+          <h2 class="text-xl font-bold text-gray-800">Arrêts de travail</h2>
+          <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ arrets.length }}</span>
+        </div>
+        <button @click.stop="openArretModal()" class="btn-secondary text-sm py-1.5 px-3">
           + Nouvel arrêt
         </button>
       </div>
 
-      <div v-if="arrets.length" class="space-y-4">
-        <div v-for="a in arrets" :key="a.id" class="card relative overflow-hidden group hover:shadow-lg transition">
-          <div class="absolute left-0 top-0 bottom-0 w-1.5" :class="a.prolongation ? 'bg-orange-500' : 'bg-indigo-500'"></div>
-
-          <div class="flex justify-between items-start pl-3">
-            <div>
-              <div class="flex items-center gap-3 mb-1">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border"
-                  :class="a.prolongation
-                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'">
-                  {{ a.prolongation ? 'Prolongation' : 'Initiale' }}
-                </span>
-                <span class="text-sm font-medium text-gray-500">
-                   {{ a.duration }} jour{{ a.duration > 1 ? 's' : '' }}
-                </span>
+      <div v-show="expandedSections.arrets" class="px-6 pb-6 pt-2 border-t border-gray-100 bg-gray-50/30">
+        <div v-if="arrets.length" class="grid grid-cols-1 gap-4">
+          <div v-for="a in arrets" :key="a.id" class="card relative overflow-hidden group hover:shadow-lg transition bg-white">
+            <div class="absolute left-0 top-0 bottom-0 w-1.5" :class="a.prolongation ? 'bg-orange-500' : 'bg-indigo-500'"></div>
+            <div class="flex justify-between items-start pl-4 pr-2 py-2">
+              <div>
+                <div class="flex items-center gap-3 mb-1">
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border"
+                    :class="a.prolongation ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'">
+                    {{ a.prolongation ? 'Prolongation' : 'Initiale' }}
+                  </span>
+                  <span class="text-sm font-medium text-gray-500">
+                     {{ a.duration }} jour{{ a.duration > 1 ? 's' : '' }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2 text-gray-900 font-semibold text-lg">
+                   <span>Du {{ formatDate(a.arret_date) }}</span>
+                   <Icon icon="mdi:arrow-right" class="w-4 h-4 text-gray-400" />
+                   <span>Au {{ getArretEndDate(a.arret_date, a.duration) }}</span>
+                </div>
+                <p v-if="a.observation" class="text-gray-600 mt-2 text-sm bg-gray-100 p-2 rounded-lg border border-gray-200 inline-block">
+                  <span class="font-medium text-gray-500">Motif:</span> {{ a.observation }}
+                </p>
               </div>
-
-              <div class="flex items-center gap-2 text-gray-900 font-semibold text-lg">
-                 <span>Du {{ formatDate(a.arret_date) }}</span>
-                 <Icon icon="mdi:arrow-right" class="w-4 h-4 text-gray-400" />
-                 <span>Au {{ getArretEndDate(a.arret_date, a.duration) }}</span>
+              <div class="flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <button @click="openPdf(`arrets/api/patients/${props.patient.slug}/arrets/${a.id}`)" class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" title="PDF">
+                  <Icon icon="mdi:file-pdf-box" class="w-5 h-5" />
+                </button>
+                <button @click="openArretModal(a)" class="btn-icon text-indigo-600 bg-indigo-50 hover:bg-indigo-100" title="Modifier">
+                  <Icon icon="mdi:pencil" class="w-5 h-5" />
+                </button>
+                <button @click="deleteItem('arrets', a.id)" class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" title="Supprimer">
+                  <Icon icon="mdi:trash-can" class="w-5 h-5" />
+                </button>
               </div>
-
-              <p v-if="a.observation" class="text-gray-600 mt-2 text-sm bg-gray-50 p-2 rounded-lg border border-gray-100 inline-block">
-                <span class="font-medium text-gray-500">Motif:</span> {{ a.observation }}
-              </p>
             </div>
+          </div>
+        </div>
+        <p v-else class="text-gray-500 italic py-4 text-center">Aucun arrêt de travail.</p>
+      </div>
+    </section>
 
-            <div class="mt-1 flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-              <button
-                @click="openPdf(`arrets/api/patients/${props.patient.slug}/arrets/${a.id}`)"
-                class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100"
-                title="Télécharger PDF"
-              >
-                <Icon icon="mdi:file-pdf-box" class="w-5 h-5" />
-              </button>
+    <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div
+        @click="toggleSection('stomatos')"
+        class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none"
+      >
+        <div class="flex items-center gap-3">
+          <Icon
+            icon="mdi:chevron-down"
+            class="w-6 h-6 text-gray-400 transition-transform duration-300"
+            :class="{ '-rotate-90': !expandedSections.stomatos }"
+          />
+          <h2 class="text-xl font-bold text-gray-800">Examens stomatologiques</h2>
+          <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ stomatos.length }}</span>
+        </div>
+        <button @click.stop="showStomato = true; resetForms(); stomatoForm.date = today" class="btn-secondary text-sm py-1.5 px-3">
+          + Nouveau
+        </button>
+      </div>
 
-              <button
-                @click="openArretModal(a)"
-                class="btn-icon text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
-                title="Modifier"
-              >
-                <Icon icon="mdi:pencil" class="w-5 h-5" />
-              </button>
-
-              <button
-                @click="deleteItem('arrets', a.id)"
-                class="btn-icon text-red-600 bg-red-50 hover:bg-red-100"
-                title="Supprimer"
-              >
+      <div v-show="expandedSections.stomatos" class="px-6 pb-6 pt-2 border-t border-gray-100 bg-gray-50/30">
+        <div v-if="stomatos.length" class="grid grid-cols-1 gap-4">
+          <div v-for="s in stomatos" :key="s.id" class="card hover:shadow-md transition bg-white">
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-sm text-gray-500 mb-1 flex items-center gap-1">
+                  <Icon icon="mdi:calendar" class="w-3 h-3" />
+                  {{ formatDate(s.stomato_date) }}
+                </p>
+                <p class="font-medium text-gray-900"><span class="text-gray-500 font-normal">Diagnostic:</span> {{ s.diagnostic || s.teeth }}</p>
+                <p class="text-sm text-gray-700 mt-1"><span class="text-gray-500">Traitement:</span> {{ s.atb_therapie || s.comments || 'Aucun' }}</p>
+              </div>
+              <button @click="deleteItem('stomatos', s.id)" class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" title="Supprimer">
                 <Icon icon="mdi:trash-can" class="w-5 h-5" />
               </button>
             </div>
           </div>
         </div>
+        <p v-else class="text-gray-500 italic py-4 text-center">Aucun examen stomatologique.</p>
       </div>
-      <p v-else class="text-gray-500 italic">Aucun arrêt de travail.</p>
-    </section>
-
-<section>
-      <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-gray-800">Examens stomatologiques</h2>
-        <button @click="showStomato = true; resetForms(); stomatoForm.date = today" class="btn-primary">
-          + Nouvel examen
-        </button>
-      </div>
-      <div v-if="stomatos.length" class="space-y-4">
-        <div v-for="s in stomatos" :key="s.id" class="card">
-          <div class="flex justify-between items-start">
-            <div>
-                <p class="text-sm text-gray-500">Date: {{ formatDate(s.stomato_date) }}</p>
-                <p class="font-medium mt-1">Diagnostic: {{ s.diagnostic || s.teeth }}</p>
-                <p class="text-sm text-gray-600 mt-1">Traitement: {{ s.atb_therapie || s.comments || 'Aucun' }}</p>
-            </div>
-            <button @click="deleteItem('stomatos', s.id)" class="btn-delete">Supprimer</button>
-          </div>
-        </div>
-      </div>
-      <p v-else class="text-gray-500 italic">Aucun examen stomatologique.</p>
     </section>
 
     <teleport to="body">
 
-
-<div v-if="showOrdo" class="modal-overlay" @click.self="showOrdo = false">
+      <div v-if="showOrdo" class="modal-overlay" @click.self="showOrdo = false">
         <div class="modal-card max-w-4xl">
            <h3 class="text-lg font-bold mb-4">Nouvelle ordonnance</h3>
           <form @submit.prevent="createOrdonnance">
@@ -443,15 +472,12 @@ const removeMedicationLine = (index: number) => {
         </div>
       </div>
 
-
-
       <div v-if="showArret" class="modal-overlay" @click.self="showArret = false">
         <div class="modal-card">
           <div class="flex justify-between items-center mb-6">
              <h3 class="text-lg font-bold text-gray-900">
                {{ isEditingArret ? 'Modifier l\'arrêt' : 'Nouvel arrêt de travail' }}
              </h3>
-
              <label class="flex items-center cursor-pointer select-none">
                 <div class="relative">
                   <input type="checkbox" v-model="arretForm.prolongation" class="sr-only peer">
@@ -462,7 +488,6 @@ const removeMedicationLine = (index: number) => {
                 </span>
               </label>
           </div>
-
           <form @submit.prevent="submitArret">
             <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mb-4">
               <div class="grid grid-cols-2 gap-4">
@@ -475,24 +500,16 @@ const removeMedicationLine = (index: number) => {
                   <input type="date" v-model="arretForm.end_date" required class="input bg-white" />
                 </div>
               </div>
-
               <div class="mt-3 flex justify-end">
                 <div class="text-sm font-medium" :class="computedArretDuration > 0 ? 'text-indigo-600' : 'text-red-500'">
                   Durée calculée: {{ computedArretDuration }} jour{{ computedArretDuration > 1 ? 's' : '' }}
                 </div>
               </div>
             </div>
-
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Motif médical</label>
-              <textarea
-                v-model="arretForm.reason"
-                placeholder="Ex: Grippe saisonnière, repos nécessaire..."
-                class="input"
-                rows="3"
-              ></textarea>
+              <textarea v-model="arretForm.reason" placeholder="Ex: Grippe saisonnière, repos nécessaire..." class="input" rows="3"></textarea>
             </div>
-
             <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-100">
               <button type="button" @click="showArret = false" class="btn-secondary">Annuler</button>
               <button type="submit" class="btn-primary px-8">
@@ -502,13 +519,28 @@ const removeMedicationLine = (index: number) => {
           </form>
         </div>
       </div>
+
+      <div v-if="showStomato" class="modal-overlay" @click.self="showStomato = false">
+        <div class="modal-card">
+          <h3 class="text-lg font-bold mb-4">Nouvel examen stomatologique</h3>
+          <form @submit.prevent="createStomato">
+            <input type="date" v-model="stomatoForm.date" class="input" />
+            <textarea v-model="stomatoForm.findings" placeholder="Diagnostic / Constatations" required class="input mt-3" rows="3"></textarea>
+            <textarea v-model="stomatoForm.treatment" placeholder="Traitement / CAT" class="input mt-3" rows="3"></textarea>
+            <div class="mt-5 flex gap-3">
+              <button type="submit" class="btn-primary">Enregistrer</button>
+              <button type="button" @click="showStomato = false" class="btn-secondary">Annuler</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
     </teleport>
   </div>
 </template>
 
 <style scoped>
-
-@reference '../style.css'
+@reference '../style.css';
 
 .btn-icon {
   @apply p-2 rounded-lg transition-colors duration-200;
@@ -516,19 +548,16 @@ const removeMedicationLine = (index: number) => {
 
 @layer utilities {
   .card {
-    @apply bg-white rounded-xl shadow-md p-6 border border-gray-100;
+    @apply bg-white rounded-xl shadow-sm p-4 border border-gray-100;
   }
   .btn-primary {
-    @apply bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition;
-  }
-  .btn-pdf {
-    @apply bg-blue-100 text-blue-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-blue-200 transition;
+    @apply bg-indigo-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-indigo-700 transition;
   }
   .btn-delete {
     @apply bg-red-100 text-red-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-red-200 transition;
   }
   .btn-secondary {
-    @apply bg-gray-200 text-gray-800 px-5 py-2.5 rounded-lg font-medium hover:bg-gray-300 transition;
+    @apply bg-gray-200 text-gray-800 px-5 py-2 rounded-lg font-medium hover:bg-gray-300 transition;
   }
   .input {
     @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500;
@@ -540,8 +569,9 @@ const removeMedicationLine = (index: number) => {
     @apply bg-white rounded-2xl p-8 w-full max-w-lg shadow-2xl;
   }
 }
-
 </style>
+
+
 
 
 <!-- <script setup lang="ts"> -->
@@ -556,24 +586,23 @@ const removeMedicationLine = (index: number) => {
 <!-- }>() -->
 
 <!-- const emit = defineEmits(['refresh-patient']) -->
-
 <!-- const refresh = () => emit('refresh-patient') -->
 
-<!-- // Safe access to relations -->
+<!-- // --- State --- -->
 <!-- const ordonnances = computed(() => props.patient?.ordonnances || []) -->
 <!-- const certificats = computed(() => props.patient?.certificats || []) -->
 <!-- const arrets = computed(() => props.patient?.arrets || []) -->
 <!-- const stomatos = computed(() => props.patient?.stomatos || []) -->
 
-<!-- // Modals state -->
 <!-- const showOrdo = ref(false) -->
 <!-- const showCert = ref(false) -->
 <!-- const showArret = ref(false) -->
 <!-- const showStomato = ref(false) -->
+<!-- const isEditingArret = ref(false) // Track edit mode -->
 
-<!-- // Forms -->
 <!-- const today = new Date().toISOString().split('T')[0] -->
 
+<!-- // --- Forms --- -->
 <!-- const ordoForm = ref({ -->
   <!-- date: today, -->
   <!-- medications: [{ medoc: '', poso: '', qsp: '' }] -->
@@ -581,8 +610,9 @@ const removeMedicationLine = (index: number) => {
 
 <!-- const certForm = ref({ notes: '' }) -->
 
-<!-- // Updated Arret Form: Added prolongation -->
+<!-- // Arret Form (Includes ID for editing) -->
 <!-- const arretForm = ref({ -->
+  <!-- id: null as number | null, -->
   <!-- start_date: today, -->
   <!-- end_date: today, -->
   <!-- reason: '', -->
@@ -597,15 +627,12 @@ const removeMedicationLine = (index: number) => {
   <!-- return format(new Date(d), 'dd/MM/yyyy') -->
 <!-- } -->
 
-<!-- // Calculate End Date for Read-Only view based on Start Date + Duration -->
 <!-- const getArretEndDate = (startDate: string, duration: number) => { -->
   <!-- if (!startDate || !duration) return 'N/A' -->
-  <!-- // duration - 1 because if I take 1 day starting today, it ends today. -->
   <!-- const end = addDays(new Date(startDate), duration - 1) -->
   <!-- return format(end, 'dd/MM/yyyy') -->
 <!-- } -->
 
-<!-- // Calculate Duration for Modal View (Live feedback) -->
 <!-- const computedArretDuration = computed(() => { -->
   <!-- const start = parseISO(arretForm.value.start_date) -->
   <!-- const end = parseISO(arretForm.value.end_date) -->
@@ -614,19 +641,89 @@ const removeMedicationLine = (index: number) => {
 <!-- }) -->
 
 <!-- const resetForms = () => { -->
-  <!-- ordoForm.value = { -->
-    <!-- date: today, -->
-    <!-- medications: [{ medoc: '', poso: '', qsp: '' }] -->
-  <!-- } -->
+  <!-- ordoForm.value = { date: today, medications: [{ medoc: '', poso: '', qsp: '' }] } -->
   <!-- certForm.value = { notes: '' } -->
-  <!-- // Reset Arret form -->
-  <!-- arretForm.value = { start_date: today, end_date: today, reason: '', prolongation: false } -->
+
+  <!-- // Reset Arret -->
+  <!-- isEditingArret.value = false -->
+  <!-- arretForm.value = { id: null, start_date: today, end_date: today, reason: '', prolongation: false } -->
+
   <!-- stomatoForm.value = { date: today, findings: '', treatment: '' } -->
 <!-- } -->
 
-<!-- // --- API Actions --- -->
+<!-- const getApiUrl = (path: string) => { -->
+  <!-- const baseURL = axios.defaults.baseURL || '' -->
+  <!-- return `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}` -->
+<!-- } -->
 
-<!-- // ... (createOrdonnance and createCertificat remain unchanged) ... -->
+<!-- const openPdf = (path: string) => { -->
+  <!-- if (typeof window !== 'undefined') { -->
+    <!-- window.open(getApiUrl(path), '_blank') -->
+  <!-- } -->
+<!-- } -->
+
+<!-- // --- Specific Arret Logic --- -->
+
+<!-- const openArretModal = (arret?: any) => { -->
+  <!-- resetForms() -->
+  <!-- if (arret) { -->
+    <!-- // Edit Mode -->
+    <!-- isEditingArret.value = true -->
+    <!-- const start = new Date(arret.arret_date) -->
+    <!-- const end = addDays(start, arret.duration - 1) // Calculate end date from duration -->
+
+    <!-- arretForm.value = { -->
+      <!-- id: arret.id, -->
+      <!-- start_date: arret.arret_date, // Assuming ISO string from backend -->
+      <!-- end_date: end.toISOString().split('T')[0], -->
+      <!-- reason: arret.observation || '', -->
+      <!-- prolongation: arret.prolongation -->
+    <!-- } -->
+  <!-- } else { -->
+    <!-- // Create Mode -->
+    <!-- isEditingArret.value = false -->
+    <!-- arretForm.value = { id: null, start_date: today, end_date: today, reason: '', prolongation: false } -->
+  <!-- } -->
+  <!-- showArret.value = true -->
+<!-- } -->
+
+<!-- const submitArret = async () => { -->
+  <!-- try { -->
+    <!-- const start = parseISO(arretForm.value.start_date) -->
+    <!-- const end = parseISO(arretForm.value.end_date) -->
+    <!-- const durationDays = differenceInDays(end, start) + 1 -->
+
+    <!-- if (durationDays <= 0) { -->
+      <!-- alert('La date de fin doit être postérieure à la date de début.') -->
+      <!-- return -->
+    <!-- } -->
+
+    <!-- const payload = { -->
+      <!-- arret_date: arretForm.value.start_date, -->
+      <!-- duration: durationDays, -->
+      <!-- observation: arretForm.value.reason, -->
+      <!-- prolongation: arretForm.value.prolongation -->
+    <!-- } -->
+
+    <!-- if (isEditingArret.value && arretForm.value.id) { -->
+      <!-- // UPDATE -->
+      <!-- await axios.put(`/arrets/${arretForm.value.id}`, payload) -->
+    <!-- } else { -->
+      <!-- // CREATE -->
+      <!-- await axios.post('/arrets/', { ...payload, patient_id: props.patient.id }) -->
+    <!-- } -->
+
+    <!-- showArret.value = false -->
+    <!-- resetForms() -->
+    <!-- refresh() -->
+  <!-- } catch (e) { -->
+    <!-- console.error(e) -->
+    <!-- alert('Erreur lors de la sauvegarde de l\'arrêt') -->
+  <!-- } -->
+<!-- } -->
+
+
+
 
 <!-- const createOrdonnance = async () => { -->
   <!-- try { -->
@@ -671,34 +768,7 @@ const removeMedicationLine = (index: number) => {
   <!-- } -->
 <!-- } -->
 
-<!-- // Updated Create Arret -->
-<!-- const createArret = async () => { -->
-  <!-- try { -->
-    <!-- const start = parseISO(arretForm.value.start_date) -->
-    <!-- const end = parseISO(arretForm.value.end_date) -->
-    <!-- const durationDays = differenceInDays(end, start) + 1 -->
 
-    <!-- if (durationDays <= 0) { -->
-      <!-- alert('La date de fin doit être postérieure à la date de début.') -->
-      <!-- return -->
-    <!-- } -->
-
-    <!-- const payload = { -->
-      <!-- patient_id: props.patient.id, -->
-      <!-- arret_date: arretForm.value.start_date, -->
-      <!-- duration: durationDays, -->
-      <!-- observation: arretForm.value.reason, -->
-      <!-- prolongation: arretForm.value.prolongation // Added field -->
-    <!-- } -->
-    <!-- await axios.post('/arrets/', payload) -->
-    <!-- showArret.value = false -->
-    <!-- resetForms() -->
-    <!-- refresh() -->
-  <!-- } catch (e) { -->
-    <!-- console.error(e) -->
-    <!-- alert('Error creating Arrêt') -->
-  <!-- } -->
-<!-- } -->
 
 <!-- const createStomato = async () => { -->
   <!-- try { -->
@@ -730,13 +800,7 @@ const removeMedicationLine = (index: number) => {
   <!-- } -->
 <!-- } -->
 
-<!-- const openPdf = (path: string) => { -->
-  <!-- if (typeof window !== 'undefined') { -->
-    <!-- const baseURL = axios.defaults.baseURL || '' -->
-    <!-- const url = `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}` -->
-    <!-- window.open(url, '_blank') -->
-  <!-- } -->
-<!-- } -->
+
 
 <!-- // Actions for Ordonnance lines -->
 <!-- const addMedicationLine = () => { -->
@@ -749,10 +813,22 @@ const removeMedicationLine = (index: number) => {
     <!-- ordoForm.value.medications.splice(index, 1) -->
   <!-- } -->
 <!-- } -->
+
+
+
+
+
+
+
+
+
+
 <!-- </script> -->
 
 <!-- <template> -->
   <!-- <div class="space-y-12 py-6"> -->
+
+
 
     <!-- <section> -->
       <!-- <div class="flex justify-between items-center mb-6"> -->
@@ -803,16 +879,19 @@ const removeMedicationLine = (index: number) => {
       <!-- <p v-else class="text-gray-500 italic">Aucun certificat enregistré.</p> -->
     <!-- </section> -->
 
+
+
+
     <!-- <section> -->
       <!-- <div class="flex justify-between items-center mb-6"> -->
         <!-- <h2 class="text-2xl font-bold text-gray-800">Arrêts de travail</h2> -->
-        <!-- <button @click="showArret = true; resetForms()" class="btn-primary"> -->
+        <!-- <button @click="openArretModal()" class="btn-primary"> -->
           <!-- + Nouvel arrêt -->
         <!-- </button> -->
       <!-- </div> -->
 
       <!-- <div v-if="arrets.length" class="space-y-4"> -->
-        <!-- <div v-for="a in arrets" :key="a.id" class="card relative overflow-hidden"> -->
+        <!-- <div v-for="a in arrets" :key="a.id" class="card relative overflow-hidden group hover:shadow-lg transition"> -->
           <!-- <div class="absolute left-0 top-0 bottom-0 w-1.5" :class="a.prolongation ? 'bg-orange-500' : 'bg-indigo-500'"></div> -->
 
           <!-- <div class="flex justify-between items-start pl-3"> -->
@@ -835,13 +914,35 @@ const removeMedicationLine = (index: number) => {
                  <!-- <span>Au {{ getArretEndDate(a.arret_date, a.duration) }}</span> -->
               <!-- </div> -->
 
-              <!-- <p class="text-gray-600 mt-2 text-sm bg-gray-50 p-2 rounded-lg border border-gray-100 inline-block"> -->
+              <!-- <p v-if="a.observation" class="text-gray-600 mt-2 text-sm bg-gray-50 p-2 rounded-lg border border-gray-100 inline-block"> -->
                 <!-- <span class="font-medium text-gray-500">Motif:</span> {{ a.observation }} -->
               <!-- </p> -->
             <!-- </div> -->
-            <!-- <div class="mt-4 flex gap-2"> -->
-              <!-- <button @click="openPdf(`arrets/api/patients/${props.patient.slug}/arrets/${a.id}`)" class="btn-pdf">PDF</button> -->
-              <!-- <button @click="deleteItem('arrets', a.id)" class="btn-delete">Supprimer</button> -->
+
+            <!-- <div class="mt-1 flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"> -->
+              <!-- <button -->
+                <!-- @click="openPdf(`arrets/api/patients/${props.patient.slug}/arrets/${a.id}`)" -->
+                <!-- class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" -->
+                <!-- title="Télécharger PDF" -->
+              <!-- > -->
+                <!-- <Icon icon="mdi:file-pdf-box" class="w-5 h-5" /> -->
+              <!-- </button> -->
+
+              <!-- <button -->
+                <!-- @click="openArretModal(a)" -->
+                <!-- class="btn-icon text-indigo-600 bg-indigo-50 hover:bg-indigo-100" -->
+                <!-- title="Modifier" -->
+              <!-- > -->
+                <!-- <Icon icon="mdi:pencil" class="w-5 h-5" /> -->
+              <!-- </button> -->
+
+              <!-- <button -->
+                <!-- @click="deleteItem('arrets', a.id)" -->
+                <!-- class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" -->
+                <!-- title="Supprimer" -->
+              <!-- > -->
+                <!-- <Icon icon="mdi:trash-can" class="w-5 h-5" /> -->
+              <!-- </button> -->
             <!-- </div> -->
           <!-- </div> -->
         <!-- </div> -->
@@ -849,7 +950,7 @@ const removeMedicationLine = (index: number) => {
       <!-- <p v-else class="text-gray-500 italic">Aucun arrêt de travail.</p> -->
     <!-- </section> -->
 
-    <!-- <section> -->
+<!-- <section> -->
       <!-- <div class="flex justify-between items-center mb-6"> -->
         <!-- <h2 class="text-2xl font-bold text-gray-800">Examens stomatologiques</h2> -->
         <!-- <button @click="showStomato = true; resetForms(); stomatoForm.date = today" class="btn-primary"> -->
@@ -872,7 +973,9 @@ const removeMedicationLine = (index: number) => {
     <!-- </section> -->
 
     <!-- <teleport to="body"> -->
-      <!-- <div v-if="showOrdo" class="modal-overlay" @click.self="showOrdo = false"> -->
+
+
+<!-- <div v-if="showOrdo" class="modal-overlay" @click.self="showOrdo = false"> -->
         <!-- <div class="modal-card max-w-4xl"> -->
            <!-- <h3 class="text-lg font-bold mb-4">Nouvelle ordonnance</h3> -->
           <!-- <form @submit.prevent="createOrdonnance"> -->
@@ -916,10 +1019,14 @@ const removeMedicationLine = (index: number) => {
         <!-- </div> -->
       <!-- </div> -->
 
+
+
       <!-- <div v-if="showArret" class="modal-overlay" @click.self="showArret = false"> -->
         <!-- <div class="modal-card"> -->
           <!-- <div class="flex justify-between items-center mb-6"> -->
-             <!-- <h3 class="text-lg font-bold text-gray-900">Nouvel arrêt de travail</h3> -->
+             <!-- <h3 class="text-lg font-bold text-gray-900"> -->
+               <!-- {{ isEditingArret ? 'Modifier l\'arrêt' : 'Nouvel arrêt de travail' }} -->
+             <!-- </h3> -->
 
              <!-- <label class="flex items-center cursor-pointer select-none"> -->
                 <!-- <div class="relative"> -->
@@ -932,7 +1039,7 @@ const removeMedicationLine = (index: number) => {
               <!-- </label> -->
           <!-- </div> -->
 
-          <!-- <form @submit.prevent="createArret"> -->
+          <!-- <form @submit.prevent="submitArret"> -->
             <!-- <div class="bg-gray-50 p-4 rounded-xl border border-gray-100 mb-4"> -->
               <!-- <div class="grid grid-cols-2 gap-4"> -->
                 <!-- <div> -->
@@ -957,7 +1064,6 @@ const removeMedicationLine = (index: number) => {
               <!-- <textarea -->
                 <!-- v-model="arretForm.reason" -->
                 <!-- placeholder="Ex: Grippe saisonnière, repos nécessaire..." -->
-                <!-- required -->
                 <!-- class="input" -->
                 <!-- rows="3" -->
               <!-- ></textarea> -->
@@ -965,33 +1071,24 @@ const removeMedicationLine = (index: number) => {
 
             <!-- <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-100"> -->
               <!-- <button type="button" @click="showArret = false" class="btn-secondary">Annuler</button> -->
-              <!-- <button type="submit" class="btn-primary px-8">Créer l'arrêt</button> -->
+              <!-- <button type="submit" class="btn-primary px-8"> -->
+                <!-- {{ isEditingArret ? 'Mettre à jour' : 'Créer l\'arrêt' }} -->
+              <!-- </button> -->
             <!-- </div> -->
           <!-- </form> -->
         <!-- </div> -->
       <!-- </div> -->
-
-      <!-- <div v-if="showStomato" class="modal-overlay" @click.self="showStomato = false"> -->
-        <!-- <div class="modal-card"> -->
-          <!-- <h3 class="text-lg font-bold mb-4">Nouvel examen stomatologique</h3> -->
-          <!-- <form @submit.prevent="createStomato"> -->
-            <!-- <input type="date" v-model="stomatoForm.date" class="input" /> -->
-            <!-- <textarea v-model="stomatoForm.findings" placeholder="Diagnostic / Constatations" required class="input mt-3" rows="3"></textarea> -->
-            <!-- <textarea v-model="stomatoForm.treatment" placeholder="Traitement / CAT" class="input mt-3" rows="3"></textarea> -->
-            <!-- <div class="mt-5 flex gap-3"> -->
-              <!-- <button type="submit" class="btn-primary">Enregistrer</button> -->
-              <!-- <button type="button" @click="showStomato = false" class="btn-secondary">Annuler</button> -->
-            <!-- </div> -->
-          <!-- </form> -->
-        <!-- </div> -->
-      <!-- </div> -->
-
     <!-- </teleport> -->
   <!-- </div> -->
 <!-- </template> -->
 
-<!-- <style lang="css"> -->
-<!-- @reference '../style.css'; -->
+<!-- <style scoped> -->
+
+<!-- @reference '../style.css' -->
+
+<!-- .btn-icon { -->
+  <!-- @apply p-2 rounded-lg transition-colors duration-200; -->
+<!-- } -->
 
 <!-- @layer utilities { -->
   <!-- .card { -->
@@ -1019,5 +1116,6 @@ const removeMedicationLine = (index: number) => {
     <!-- @apply bg-white rounded-2xl p-8 w-full max-w-lg shadow-2xl; -->
   <!-- } -->
 <!-- } -->
+
 <!-- </style> -->
 
