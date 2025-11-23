@@ -6,6 +6,7 @@ import AppBar from '../components/AppBar.vue'
 import DemographicsHistory from '../components/DemographicsHistory.vue'
 import PatientSchedules from '../components/PatientSchedules.vue'
 import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue'
+import PatientConsultations from '../components/PatientConsultations.vue'
 import { Icon } from '@iconify/vue'
 
 const route = useRoute()
@@ -17,6 +18,7 @@ const activeTab = ref('demographics')
 const tabs = [
   { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' },
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
+  { key: 'consultations', label: 'Consultations', icon: 'mdi:stethoscope' },
   { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
 ]
 
@@ -136,14 +138,11 @@ const formatDate = (d: string) => {
             </div>
           </div>
         </div>
-
-        <div class="border-b border-gray-200 mb-8">
-          <nav class="flex gap-6">
-            <button
+<nav class="flex gap-6 overflow-x-auto"> <button
               v-for="tab in tabs"
               :key="tab.key"
               @click="activeTab = tab.key"
-              class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200"
+              class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200 whitespace-nowrap"
               :class="activeTab === tab.key
                 ? 'border-indigo-600 text-indigo-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
@@ -163,25 +162,73 @@ const formatDate = (d: string) => {
           leave-to-class="opacity-0 translate-y-1"
           mode="out-in"
         >
-          <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" />
+          <div v-if="activeTab === 'demographics'">
+             <DemographicsHistory :patient="patient" />
+          </div>
 
-          <PatientSchedules
-            v-else-if="activeTab === 'schedules'"
-            :patient="patient"
-            :patient-id="patient.id"
-          />
+          <div v-else-if="activeTab === 'consultations'"> <PatientConsultations :patient="patient" @refresh-patient="patient = patientStore.getPatient(route.params.id as string)" />
+          </div>
 
-          <OrdonnancesCertificates
-            v-else-if="activeTab === 'ordonnances'"
-            :patient="patient"
-            @refresh-patient="patient = patientStore.getPatient(route.params.id as string)"
-          />
+          <div v-else-if="activeTab === 'schedules'">
+             <PatientSchedules :patient="patient" :patient-id="patient.id" />
+          </div>
+
+          <div v-else-if="activeTab === 'ordonnances'">
+             <OrdonnancesCertificates :patient="patient" @refresh-patient="patient = patientStore.getPatient(route.params.id as string)" />
+          </div>
         </transition>
 
-      </div>
-    </div>
-  </div>
-</template>
+          </div>
+          </div>
+        </template>
+
+
+
+        <!-- <div class="border-b border-gray-200 mb-8"> -->
+          <!-- <nav class="flex gap-6"> -->
+            <!-- <button -->
+              <!-- v-for="tab in tabs" -->
+              <!-- :key="tab.key" -->
+              <!-- @click="activeTab = tab.key" -->
+              <!-- class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200" -->
+              <!-- :class="activeTab === tab.key -->
+                <!-- ? 'border-indigo-600 text-indigo-600' -->
+                <!-- : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" -->
+            <!-- > -->
+              <!-- <Icon :icon="tab.icon" class="w-5 h-5" /> -->
+              <!-- {{ tab.label }} -->
+            <!-- </button> -->
+          <!-- </nav> -->
+        <!-- </div> -->
+
+        <!-- <transition -->
+          <!-- enter-active-class="transition ease-out duration-200" -->
+          <!-- enter-from-class="opacity-0 translate-y-1" -->
+          <!-- enter-to-class="opacity-100 translate-y-0" -->
+          <!-- leave-active-class="transition ease-in duration-150" -->
+          <!-- leave-from-class="opacity-100 translate-y-0" -->
+          <!-- leave-to-class="opacity-0 translate-y-1" -->
+          <!-- mode="out-in" -->
+        <!-- > -->
+          <!-- <DemographicsHistory v-if="activeTab === 'demographics'" :patient="patient" /> -->
+
+          <!-- <PatientSchedules -->
+            <!-- v-else-if="activeTab === 'schedules'" -->
+            <!-- :patient="patient" -->
+            <!-- :patient-id="patient.id" -->
+          <!-- /> -->
+
+          <!-- <OrdonnancesCertificates -->
+            <!-- v-else-if="activeTab === 'ordonnances'" -->
+            <!-- :patient="patient" -->
+            <!-- @refresh-patient="patient = patientStore.getPatient(route.params.id as string)" -->
+          <!-- /> -->
+        <!-- </transition> -->
+
+      <!-- </div> -->
+    <!-- </div> -->
+  <!-- </div> -->
+<!-- </template> -->
 
 <!-- <script setup lang="ts"> -->
 <!-- import { ref, onMounted, watch } from 'vue' -->
