@@ -145,7 +145,7 @@ const handleAppointmentAdded = async () => {
 
         <button
           @click="showAppointmentModal = true"
-          class="flex items-center gap-2 bg-cyan-600 text-white px-4 py-2 rounded-lg hover:bg-cyan-700 transition-colors shadow-sm font-medium whitespace-nowrap"
+          class="flex items-center gap-2 px-4 py-2 text-cyan-700 bg-cyan-50 hover:bg-cyan-100 hover:text-cyan-800 border border-cyan-200 rounded-lg transition-colors shadow-sm font-medium text-sm"
         >
           <Icon icon="mdi:calendar-plus" class="w-5 h-5" />
           New Appointment
@@ -222,7 +222,7 @@ const handleAppointmentAdded = async () => {
 
                 <button
                   @click="openPatient(appt.patient_id)"
-                  class="text-cyan-700 bg-cyan-50 hover:bg-cyan-100 hover:text-cyan-800 px-3 py-1 rounded-md transition-colors font-medium"
+                  class="text-cyan-700 hover:text-cyan-900 bg-cyan-50 hover:bg-cyan-100 hover:text-cyan-800 px-3 py-1 rounded-md transition-colors font-medium border border-cyan-100"
                 >
                   View Details
                 </button>
