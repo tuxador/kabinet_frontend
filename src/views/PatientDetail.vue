@@ -58,6 +58,20 @@ const formatDate = (d: string) => {
     day: 'numeric'
   })
 }
+
+const getAge = (birthDate: string) => {
+  if (!birthDate) return ''
+  const today = new Date()
+  const birth = new Date(birthDate)
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+}
+
+
 </script>
 
 <template>
@@ -110,10 +124,16 @@ const formatDate = (d: string) => {
                 <div class="p-2 bg-white rounded-lg shadow-sm text-pink-500">
                   <Icon icon="mdi:cake-variant" class="w-5 h-5" />
                 </div>
+
                 <div>
                   <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">Date de naissance</p>
-                  <p class="font-semibold text-gray-900">{{ formatDate(patient.birth) }}</p>
+                  <p class="font-semibold text-gray-900">
+                    {{ formatDate(patient.birth) }}
+                    <span class="text-indigo-600 ml-1">({{ getAge(patient.birth) }} ans)</span>
+                  </p>
                 </div>
+
+
               </div>
 
               <div v-if="patient.phone1" class="flex items-center gap-3">

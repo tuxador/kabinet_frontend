@@ -48,6 +48,19 @@ const formatTime = (dateTime: string): string => {
   return new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+const getAge = (birthDate: string) => {
+  if (!birthDate) return ''
+  const today = new Date()
+  const birth = new Date(birthDate)
+  let age = today.getFullYear() - birth.getFullYear()
+  const m = today.getMonth() - birth.getMonth()
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+  }
+
+
 const getTestBadges = (appt: Appointment) => {
   const badges = []
   if (appt.emergency) badges.push({ label: 'URGENT', color: 'bg-red-100 text-red-800 font-bold border-red-200' })
@@ -194,9 +207,17 @@ const handleAppointmentAdded = async () => {
                   <div class="h-8 w-8 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 font-bold text-xs mr-3">
                     {{ getPatientName(appt.patient_id).charAt(0) }}
                   </div>
-                  <div class="text-sm font-medium text-gray-900">
-                    {{ getPatientName(appt.patient_id) }}
+<div>
+                    <div class="text-sm font-medium text-gray-900">
+                      {{ getPatientName(appt.patient_id) }}
+                    </div>
+                    <div class="text-xs text-gray-500" v-if="getPatient(appt.patient_id)?.birth">
+                      {{ getAge(getPatient(appt.patient_id)?.birth) }} ans
+                    </div>
                   </div>
+
+
+
                   <Icon v-if="getPatient(appt.patient_id)?.gender === 'M'" icon="mdi:gender-male" class="w-4 h-4 ml-2 text-blue-500" />
                   <Icon v-if="getPatient(appt.patient_id)?.gender === 'F'" icon="mdi:gender-female" class="w-4 h-4 ml-2 text-pink-500" />
                 </div>
