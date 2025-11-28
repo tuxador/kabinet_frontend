@@ -7,6 +7,7 @@ import DemographicsHistory from '../components/DemographicsHistory.vue'
 import PatientSchedules from '../components/PatientSchedules.vue'
 import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue'
 import PatientConsultations from '../components/PatientConsultations.vue'
+import PatientINR from '../components/PatientINR.vue'
 import { Icon } from '@iconify/vue'
 
 const route = useRoute()
@@ -19,7 +20,8 @@ const tabs = [
   { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' },
   { key: 'consultations', label: 'Consultations', icon: 'mdi:stethoscope' },
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
-  { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
+  { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' },
+  { key: 'inr', label: 'INR Monitoring', icon: 'mdi:chart-line' }
 ]
 
 watch(activeTab, async (newTab) => {
@@ -156,23 +158,66 @@ const getAge = (birthDate: string) => {
           </div>
         </div>
 
-        <div class="border-b border-gray-200 mb-8">
-          <nav class="flex gap-6 overflow-x-auto">
-            <button
-              v-for="tab in tabs"
-              :key="tab.key"
-              @click="activeTab = tab.key"
-              class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200 whitespace-nowrap"
-              :class="activeTab === tab.key
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
-            >
-              <Icon :icon="tab.icon" class="w-5 h-5" />
-              {{ tab.label }}
-            </button>
-          </nav>
-        </div>
+        <!-- <div class="border-b border-gray-200 mb-8"> -->
 
+<!-- <nav class="flex justify-center gap-8 py-4 border-b border-gray-200 bg-white -mx-6 px-6 overflow-x-auto"> -->
+  <!-- <button -->
+    <!-- v-for="tab in tabs" -->
+    <!-- :key="tab.key" -->
+    <!-- @click="activeTab = tab.key" -->
+    <!-- class="flex items-center gap-2.5 px-4 py-3 text-sm font-medium transition-all duration-200 rounded-lg whitespace-nowrap" -->
+    <!-- :class="[ -->
+      <!-- activeTab === tab.key -->
+        <!-- ? 'text-cyan-700 bg-cyan-50 border border-cyan-200 shadow-sm' -->
+        <!-- : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' -->
+    <!-- ]" -->
+  <!-- > -->
+    <!-- <Icon :icon="tab.icon" class="w-5 h-5" /> -->
+    <!-- {{ tab.label }} -->
+  <!-- </button> -->
+<!-- </nav> -->
+
+          <!-- <nav class="flex gap-6 overflow-x-auto"> -->
+            <!-- <button -->
+              <!-- v-for="tab in tabs" -->
+              <!-- :key="tab.key" -->
+              <!-- @click="activeTab = tab.key" -->
+              <!-- class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200 whitespace-nowrap" -->
+              <!-- :class="activeTab === tab.key -->
+                <!-- ? 'border-indigo-600 text-indigo-600' -->
+                <!-- : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" -->
+            <!-- > -->
+              <!-- <Icon :icon="tab.icon" class="w-5 h-5" /> -->
+              <!-- {{ tab.label }} -->
+            <!-- </button> -->
+          <!-- </nav> -->
+        <!-- </div> -->
+
+<!-- Clean, elegant underlined tabs – centered -->
+<div class="border-b border-gray-200">
+  <nav class="flex justify-center gap-10 -mb-px py-2 overflow-x-auto">
+    <button
+      v-for="tab in tabs"
+      :key="tab.key"
+      @click="activeTab = tab.key"
+      class="group inline-flex items-center gap-2.5 px-1 py-3 text-sm font-medium transition-all duration-300 whitespace-nowrap"
+      :class="[
+        activeTab === tab.key
+          ? 'text-cyan-700 border-b-3 border-cyan-600'
+          : 'text-gray-500 hover:text-gray-700 border-b-3 border-transparent'
+      ]"
+    >
+      <Icon
+        :icon="tab.icon"
+        class="w-5 h-5 transition-colors duration-300"
+        :class="activeTab === tab.key ? 'text-cyan-700' : 'text-gray-400 group-hover:text-gray-600'"
+      />
+      <span>{{ tab.label }}</span>
+    </button>
+  </nav>
+</div>
+
+<div class="mt-8 px-2">
         <transition
           enter-active-class="transition ease-out duration-200"
           enter-from-class="opacity-0 translate-y-1"
@@ -196,9 +241,14 @@ const getAge = (birthDate: string) => {
 
           <div v-else-if="activeTab === 'ordonnances'">
              <OrdonnancesCertificates :patient="patient" @refresh-patient="patient = patientStore.getPatient(route.params.id as string)" />
+
+          </div>
+          <div v-else-if="activeTab === 'inr'">
+              <PatientINR :patient="patient" />
           </div>
         </transition>
 
+      </div>
       </div>
     </div>
   </div>
