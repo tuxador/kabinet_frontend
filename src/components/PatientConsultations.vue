@@ -4,6 +4,8 @@ import axios from 'axios'
 import { format } from 'date-fns'
 import { Icon } from '@iconify/vue'
 import type { Patient } from '../types/patient'
+import PatientCorrespondance from './PatientCorrespondance.vue' // <--- ADD IMPORT
+
 
 const props = defineProps<{
   patient: Patient
@@ -259,7 +261,7 @@ const openPdf = (id: number) => {
       <Icon icon="mdi:folder-open-outline" class="w-12 h-12 mx-auto text-gray-300 mb-2" />
       No consultations found for this patient.
     </p>
-
+<PatientCorrespondance :patient="patient" @refresh-patient="refresh" />
     <teleport to="body">
       <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
         <div class="modal-card max-w-5xl w-full max-h-[95vh] overflow-y-auto">
