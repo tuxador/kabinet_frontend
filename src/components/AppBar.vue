@@ -56,13 +56,20 @@ const goToPatient = (id: string) => {
   })
 }
 
-
-
 const highlightMatch = (text: string, query: string) => {
-  if (!query) return text
-  const regex = new RegExp(`(${query})`, 'gi')
-  return text.replace(regex, '<span class="font-bold text-cyan-700">$1</span>')
+  if (!query || !text) return text
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+  try {
+    const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
+    return escaped.replace(regex, '<span class="font-bold text-cyan-700">$1</span>')
+  } catch {
+    return escaped
+  }
 }
+
 
 // Sidebar
 const toggleSidebar = () => (showSidebar.value = !showSidebar.value)
@@ -91,56 +98,79 @@ const logout = () => {
           </button>
         </div>
 
-        <!-- CENTER: Recherche globale (desktop) -->
-        <div v-if="authStore.isLoggedIn" class="hidden md:block relative flex-1 max-w-xl mx-8">
-          <div class="relative">
-            <input
-              v-model="searchQuery"
-              @focus="searchQuery && searchResults.length && (showDropdown = true)"
-              type="text"
-              placeholder="Rechercher un patient (nom, tel, date, #tag...)"
-              class="w-full pl-12 pr-4 py-3 bg-white/20 backdrop-blur-md border border-white/30 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:bg-white/30 transition-all text-base"
-            />
-            <Icon icon="mdi:magnifying-glass" class="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-white/80" />
 
-            <!-- Dropdown résultats -->
-            <div
-              v-if="showDropdown && searchResults.length"
-              class="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 max-h-96 overflow-y-auto"
-            >
-              <div
-                v-for="patient in searchResults"
-                :key="patient.id"
-                @click="goToPatient(patient.id)"
-                class="px-4 py-3 hover:bg-cyan-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors"
-              >
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 font-bold text-sm border border-cyan-200">
-                      {{ patient.first_name[0] }}{{ patient.last_name[0] }}
-                    </div>
-                    <div>
-                      <p class="font-semibold text-gray-900" v-html="highlightMatch(`${patient.first_name} ${patient.last_name}`, searchQuery)"></p>
-                      <p class="text-xs text-gray-500">
-                        <span v-if="patient.birth">Né le {{ new Date(patient.birth).toLocaleDateString('fr-FR') }}</span>
-                        <span v-if="patient.phone1"> • {{ patient.phone1 }}</span>
-                        <span v-if="patient.tags?.length" class="ml-2">
-                          <span v-for="tag in patient.tags.slice(0, 3)" :key="tag.id" class="inline-block bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full mr-1">
-                            #{{ tag.tag }}
-                          </span>
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                  <Icon icon="mdi:chevron-right" class="w-5 h-5 text-gray-400" />
-                </div>
-              </div>
-              <div class="px-4 py-3 text-center text-sm text-gray-500 bg-gray-50 border-t">
-                {{ searchResults.length }} patient{{ searchResults.length > 1 ? 's' : '' }}
-              </div>
-            </div>
+<!-- CENTER: Recherche globale ultra-minimaliste -->
+
+<!-- CENTER: Recherche globale ultra-minimaliste -->
+<div v-if="authStore.isLoggedIn" class="hidden md:block relative flex-1 max-w-xl mx-8">
+  <div class="relative group">
+    <!-- Champ de recherche -->
+
+  <input
+    v-model="searchQuery"
+    type="text"
+    placeholder=" "
+    class="w-full pl-5 pr-12 py-3.5 bg-white/10 backdrop-blur-md rounded-xl text-white placeholder-transparent focus:outline-none transition-all duration-300"
+    />
+
+
+    <!-- Icône loupe à droite (au hover) -->
+    <div class="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+      <Icon icon="mdi:magnify" class="w-6 h-6 text-white/70" />
+    </div>
+
+    <!-- Bordure blanche au hover/focus -->
+    <div class="absolute inset-0 rounded-xl border-2 border-transparent peer-focus:border-white/50 group-hover:border-white/30 transition-all duration-300 pointer-events-none"></div>
+  </div>
+
+  <!-- Dropdown résultats -->
+  <div
+    v-if="showDropdown && searchResults.length"
+    class="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 max-h-96 overflow-y-auto"
+  >
+    <div
+      v-for="patient in searchResults"
+      :key="patient.id"
+      @click="goToPatient(patient.id)"
+      class="px-4 py-3 hover:bg-cyan-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors"
+    >
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 font-bold text-sm border border-cyan-200">
+            {{ patient.first_name[0] }}{{ patient.last_name[0] }}
+          </div>
+          <div>
+            <p
+              class="font-semibold text-gray-900"
+              v-html="highlightMatch(`${patient.first_name} ${patient.last_name}`, searchQuery)"
+            ></p>
+            <p class="text-xs text-gray-500">
+              <span v-if="patient.birth">
+                Né le {{ new Date(patient.birth).toLocaleDateString('fr-FR') }}
+              </span>
+              <span v-if="patient.phone1"> • {{ patient.phone1 }}</span>
+              <span v-if="patient.tags?.length" class="ml-2">
+                <span
+                  v-for="tag in patient.tags.slice(0, 3)"
+                  :key="tag.id"
+                  class="inline-block bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full mr-1"
+                >
+                  #{{ tag.tag }}
+                </span>
+              </span>
+            </p>
           </div>
         </div>
+        <Icon icon="mdi:chevron-right" class="w-5 h-5 text-gray-400" />
+      </div>
+    </div>
+    <div class="px-4 py-3 text-center text-sm text-gray-500 bg-gray-50 border-t">
+      {{ searchResults.length }} patient{{ searchResults.length > 1 ? 's' : '' }}
+    </div>
+  </div>
+</div>
+
+
 
         <!-- RIGHT: Profil -->
         <div class="flex items-center space-x-4">
@@ -151,7 +181,8 @@ const logout = () => {
           </div>
         </div>
       </div>
-    </div>
+
+</div>
   </nav>
 
   <!-- Sidebar (inchangée) -->
