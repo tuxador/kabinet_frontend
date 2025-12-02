@@ -8,7 +8,7 @@ import Footer from './components/Footer.vue'
   <div class="flex flex-col min-h-screen bg-gray-50">
 
     <div class="flex-grow">
-      <RouterView />
+      <router-view :key="$route.fullPath" />
     </div>
 
     <Footer />

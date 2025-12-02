@@ -1,97 +1,160 @@
 <!-- src/components/AppBar.vue -->
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { usePatientStore } from '../stores/patient'
 import { useAuthStore } from '../stores/auth'
 import NewPatientModal from './NewPatientModal.vue'
 import NewAppointmentModal from './NewAppointmentModal.vue'
+import { Icon } from '@iconify/vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const patientStore = usePatientStore()
 
 const showPatientModal = ref(false)
 const showAppointmentModal = ref(false)
 const showSidebar = ref(false)
 
-const goHome = () => router.push('/')
-const goToPatients = () => {
-  router.push('/patients')
-  showSidebar.value = false
+// === Recherche globale ===
+const searchQuery = ref('')
+const searchResults = ref<any[]>([])
+const showDropdown = ref(false)
+
+let timeout: any
+
+watch(searchQuery, (query) => {
+  const q = query.trim()
+  if (!q) {
+    searchResults.value = []
+    showDropdown.value = false
+    return
+  }
+
+  clearTimeout(timeout)
+  timeout = setTimeout(async () => {
+    try {
+      await patientStore.loadPatients(1, 15, 'last_name', 'asc', q)
+      searchResults.value = patientStore.patients
+      showDropdown.value = true
+    } catch (err) {
+      console.error('Search error:', err)
+    }
+  }, 300)
+})
+
+
+
+const goToPatient = (id: string) => {
+  showDropdown.value = false
+  searchQuery.value = ''
+  searchResults.value = []
+
+  router.push({
+    name: 'PatientDetail',    // ← maintenant ça marche à 100%
+    params: { id }
+  })
 }
-const goToAppointments = () => {
-  router.push('/appointments')
-  showSidebar.value = false
+
+
+
+const highlightMatch = (text: string, query: string) => {
+  if (!query) return text
+  const regex = new RegExp(`(${query})`, 'gi')
+  return text.replace(regex, '<span class="font-bold text-cyan-700">$1</span>')
 }
-const goToProfile = () => {
-  router.push('/profile')
-  showSidebar.value = false
-}
+
+// Sidebar
+const toggleSidebar = () => (showSidebar.value = !showSidebar.value)
+const closeSidebar = () => (showSidebar.value = false)
+
+const goToPatients = () => { router.push('/patients'); closeSidebar() }
+const goToAppointments = () => { router.push('/appointments'); closeSidebar() }
 const logout = () => {
   authStore.logout()
   router.push('/login')
-  showSidebar.value = false
 }
-
-const toggleSidebar = () => (showSidebar.value = !showSidebar.value)
-const closeSidebar = () => (showSidebar.value = false)
 </script>
 
 <template>
-  <nav class="bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-xl sticky top-0 z-40">
+  <nav class="bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-xl sticky top-0 z-50">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
 
-        <!-- LEFT: Hamburger + Logo -->
+        <!-- LEFT: Logo + Menu -->
         <div class="flex items-center space-x-4">
-          <!-- Hamburger (only when logged in) -->
-          <button
-            v-if="authStore.isLoggedIn"
-            @click="toggleSidebar"
-            class="p-2 rounded-lg hover:bg-white/20 transition lg:hidden"
-          >
+          <button @click="toggleSidebar" class="p-2 rounded-lg hover:bg-white/20 transition">
             <Icon icon="mdi:menu" class="w-7 h-7" />
           </button>
-
-          <!-- Always visible hamburger for large screens too (optional elegance) -->
-          <button
-            @click="toggleSidebar"
-            class="hidden lg:block p-2 rounded-lg hover:bg-white/20 transition"
-          >
-            <Icon icon="mdi:menu" class="w-6 h-6" />
-          </button>
-
-          <!-- Title -->
-          <button @click="goHome" class="text-2xl font-bold hover:opacity-80 transition">
+          <button @click="router.push('/')" class="text-2xl font-bold hover:opacity-80 transition">
             Kabinet
           </button>
         </div>
 
-        <!-- RIGHT: User Profile / Login -->
-        <div class="flex items-center space-x-6">
-          <div v-if="!authStore.isLoggedIn">
-            <button @click="router.push('/login')" class="hover:bg-white/20 px-4 py-2 rounded-md transition font-medium">
-              Se connecter
-            </button>
-          </div>
+        <!-- CENTER: Recherche globale (desktop) -->
+        <div v-if="authStore.isLoggedIn" class="hidden md:block relative flex-1 max-w-xl mx-8">
+          <div class="relative">
+            <input
+              v-model="searchQuery"
+              @focus="searchQuery && searchResults.length && (showDropdown = true)"
+              type="text"
+              placeholder="Rechercher un patient (nom, tel, date, #tag...)"
+              class="w-full pl-12 pr-4 py-3 bg-white/20 backdrop-blur-md border border-white/30 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-white/50 focus:bg-white/30 transition-all text-base"
+            />
+            <Icon icon="mdi:magnifying-glass" class="absolute left-4 top-1/2 -translate-y-1/2 w-6 h-6 text-white/80" />
 
-          <div v-else class="flex items-center space-x-3">
-            <div class="hidden sm:flex items-center space-x-2 cursor-pointer hover:bg-white/20 px-3 py-1.5 rounded-lg transition"
-                 @click="goToProfile">
-              <Icon icon="mdi:account-circle" class="w-8 h-8" />
-              <span class="font-medium">{{ authStore.user?.full_name || authStore.user?.username }}</span>
+            <!-- Dropdown résultats -->
+            <div
+              v-if="showDropdown && searchResults.length"
+              class="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-50 max-h-96 overflow-y-auto"
+            >
+              <div
+                v-for="patient in searchResults"
+                :key="patient.id"
+                @click="goToPatient(patient.id)"
+                class="px-4 py-3 hover:bg-cyan-50 cursor-pointer border-b border-gray-100 last:border-0 transition-colors"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 font-bold text-sm border border-cyan-200">
+                      {{ patient.first_name[0] }}{{ patient.last_name[0] }}
+                    </div>
+                    <div>
+                      <p class="font-semibold text-gray-900" v-html="highlightMatch(`${patient.first_name} ${patient.last_name}`, searchQuery)"></p>
+                      <p class="text-xs text-gray-500">
+                        <span v-if="patient.birth">Né le {{ new Date(patient.birth).toLocaleDateString('fr-FR') }}</span>
+                        <span v-if="patient.phone1"> • {{ patient.phone1 }}</span>
+                        <span v-if="patient.tags?.length" class="ml-2">
+                          <span v-for="tag in patient.tags.slice(0, 3)" :key="tag.id" class="inline-block bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full mr-1">
+                            #{{ tag.tag }}
+                          </span>
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <Icon icon="mdi:chevron-right" class="w-5 h-5 text-gray-400" />
+                </div>
+              </div>
+              <div class="px-4 py-3 text-center text-sm text-gray-500 bg-gray-50 border-t">
+                {{ searchResults.length }} patient{{ searchResults.length > 1 ? 's' : '' }}
+              </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Mobile-only hamburger (fallback if left one hidden) -->
-            <button @click="toggleSidebar" class="lg:hidden p-2 hover:bg-white/20 rounded-lg transition">
-              <Icon icon="mdi:menu" class="w-7 h-7" />
-            </button>
+        <!-- RIGHT: Profil -->
+        <div class="flex items-center space-x-4">
+          <div class="hidden sm:flex items-center gap-2 cursor-pointer hover:bg-white/20 px-3 py-1.5 rounded-lg transition"
+               @click="router.push('/profile')">
+            <Icon icon="mdi:account-circle" class="w-8 h-8" />
+            <span class="font-medium">{{ authStore.user?.full_name || authStore.user?.username }}</span>
           </div>
         </div>
       </div>
     </div>
   </nav>
 
-  <!-- Elegant Sidebar Overlay -->
+  <!-- Sidebar (inchangée) -->
   <Teleport to="body">
     <transition
       enter-active-class="transition ease-out duration-200"
@@ -101,12 +164,7 @@ const closeSidebar = () => (showSidebar.value = false)
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
-      <div
-        v-if="showSidebar"
-        class="fixed inset-0 z-50 flex"
-        @click.self="closeSidebar"
-      >
-        <!-- Sidebar Panel -->
+      <div v-if="showSidebar" class="fixed inset-0 z-50 flex" @click.self="closeSidebar">
         <transition
           enter-active-class="transition ease-out duration-300"
           enter-from-class="-translate-x-full"
@@ -127,34 +185,32 @@ const closeSidebar = () => (showSidebar.value = false)
             </div>
 
             <nav class="p-4 space-y-1">
-              <button @click="goToPatients" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+              <button @click="goToPatients" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:account-group" class="w-6 h-6 text-cyan-600" />
                 <span class="font-medium">Patients</span>
               </button>
-              <button @click="goToAppointments" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+              <button @click="goToAppointments" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:calendar-clock" class="w-6 h-6 text-cyan-600" />
                 <span class="font-medium">Rendez-vous</span>
               </button>
-              <button @click="showPatientModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+              <button @click="showPatientModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:account-plus" class="w-6 h-6 text-cyan-600" />
                 <span class="font-medium">Nouveau patient</span>
               </button>
-              <button @click="showAppointmentModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+              <button @click="showAppointmentModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:calendar-plus" class="w-6 h-6 text-cyan-600" />
                 <span class="font-medium">Nouveau RDV</span>
               </button>
 
               <hr class="my-6 border-gray-200">
 
-              <button @click="logout" class="w-full text-left px-5 py-3.5 text-red-600 hover:bg-red-50 rounded-xl transition flex items-center space-x-4 rounded-lg">
+              <button @click="logout" class="w-full text-left px-5 py-3.5 text-red-600 hover:bg-red-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:logout" class="w-6 h-6" />
                 <span class="font-medium">Déconnexion</span>
               </button>
             </nav>
           </div>
         </transition>
-
-        <!-- Backdrop -->
         <div class="flex-1 bg-black/30" @click="closeSidebar"></div>
       </div>
     </transition>
