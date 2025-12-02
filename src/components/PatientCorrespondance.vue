@@ -125,11 +125,15 @@ const deleteItem = async (id: number) => {
         </div>
         <h2 class="text-2xl font-bold text-gray-800">Correspondances</h2>
       </div>
-      <button @click="showModal = true; resetForm()" class="btn-primary">
-        <Icon icon="mdi:email-plus-outline" class="w-5 h-5 mr-2" />
-        Nouveau Courrier
+
+<button
+        @click="showModal = true; resetForm()"
+        class="flex items-center gap-2 px-4 py-2 text-cyan-700 bg-cyan-50 hover:bg-cyan-100 hover:text-cyan-800 border border-cyan-200 rounded-lg transition-colors shadow-sm font-medium"
+      >
+        <Icon icon="mdi:email-plus-outline" class="w-5 h-5" />
+        New Courrier
       </button>
-    </div>
+          </div>
 
     <div v-if="correspondances.length" class="grid grid-cols-1 gap-4">
       <div v-for="item in correspondances" :key="item.id" class="card hover:shadow-md transition bg-white border border-gray-200">
