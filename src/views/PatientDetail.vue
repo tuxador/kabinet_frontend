@@ -177,11 +177,11 @@ const getAge = (birthDate: string) => {
           leave-to-class="opacity-0 translate-y-1"
           mode="out-in"
         >
-          <div v-if="activeTab === 'demographics'">
-             <DemographicsHistory :patient="patient" />
-          </div>
 
-          <div v-else-if="activeTab === 'consultations'">
+         <div v-if="activeTab === 'demographics'">
+   <DemographicsHistory :patient="patient" @refresh-patient="refreshPatient" />
+</div>
+                 <div v-else-if="activeTab === 'consultations'">
              <PatientConsultations :patient="patient" @refresh-patient="refreshPatient" />
           </div>
 

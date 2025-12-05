@@ -37,18 +37,36 @@ async function loadPatients(
 
   // ... keep addPatient, updatePatient, etc. unchanged ...
 
-
-
-
 async function loadWilayas() {
-  const response = await axios.get('/wilayas')
-  return response.data.wilayas
+  try {
+    const response = await axios.get('/wilayas')
+    return response.data.wilayas  // Make sure your backend returns { wilayas: [...] }
+  } catch (error) {
+    console.error('Failed to load wilayas:', error)
+    return []
+  }
 }
 
 async function loadTags() {
-  const response = await axios.get('/tags')
-  return response.data.tags
+  try {
+    const response = await axios.get('/tags')
+    return response.data.tags || response.data  // fallback if not nested
+  } catch (error) {
+    console.error('Failed to load tags:', error)
+    return []
+  }
 }
+
+
+// async function loadWilayas() {
+//   const response = await axios.get('/wilayas')
+//   return response.data.wilayas
+// }
+
+// async function loadTags() {
+//   const response = await axios.get('/tags')
+//   return response.data.tags
+// }
 
 
 // stores/patient.ts - Updated addPatient
@@ -166,7 +184,9 @@ async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at
     addPatient,
     updatePatient,
     deletePatient,
-    getPatient
+    getPatient,
+    loadWilayas,
+    loadTags
   }
 })
 
