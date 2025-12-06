@@ -28,6 +28,11 @@ const refreshPatient = async () => {
   const id = route.params.id as string
   if (id) {
     patient.value = await patientStore.getPatient(id)
+
+    // --- DYNAMIC TITLE UPDATE ---
+    if (patient.value) {
+      document.title = `${patient.value.first_name} ${patient.value.last_name} | Kabinet`
+    }
   }
 }
 
@@ -41,6 +46,7 @@ onMounted(async () => {
   await refreshPatient()
 })
 
+// ... (Rest of your component logic remains unchanged: genderIcon, formatDate, getAge, etc.) ...
 const genderIcon = computed(() => {
   if (!patient.value?.gender) return 'mdi:account-circle-outline'
   const g = patient.value.gender
@@ -80,7 +86,7 @@ const getAge = (birthDate: string) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50">
+    <div class="min-h-screen bg-gray-50">
     <AppBar />
 
     <div class="bg-white border-b border-gray-100">
@@ -179,9 +185,10 @@ const getAge = (birthDate: string) => {
         >
 
          <div v-if="activeTab === 'demographics'">
-   <DemographicsHistory :patient="patient" @refresh-patient="refreshPatient" />
-</div>
-                 <div v-else-if="activeTab === 'consultations'">
+             <DemographicsHistory :patient="patient" @refresh-patient="refreshPatient" />
+          </div>
+
+          <div v-else-if="activeTab === 'consultations'">
              <PatientConsultations :patient="patient" @refresh-patient="refreshPatient" />
           </div>
 
@@ -204,6 +211,9 @@ const getAge = (birthDate: string) => {
 </template>
 
 
+
+
+
 <!-- <script setup lang="ts"> -->
 <!-- import { ref, onMounted, watch, computed } from 'vue' -->
 <!-- import { useRoute } from 'vue-router' -->
@@ -213,7 +223,7 @@ const getAge = (birthDate: string) => {
 <!-- import PatientSchedules from '../components/PatientSchedules.vue' -->
 <!-- import OrdonnancesCertificates from '../components/OrdonnancesCertificates.vue' -->
 <!-- import PatientConsultations from '../components/PatientConsultations.vue' -->
-<!-- import PatientINR from '../components/PatientINR.vue' // <--- Restored Import -->
+<!-- import PatientINR from '../components/PatientINR.vue' -->
 <!-- import { Icon } from '@iconify/vue' -->
 
 <!-- const route = useRoute() -->
@@ -226,12 +236,15 @@ const getAge = (birthDate: string) => {
   <!-- { key: 'demographics', label: 'Demographics & History', icon: 'mdi:account-details' }, -->
   <!-- { key: 'consultations', label: 'Consultations', icon: 'mdi:stethoscope' }, -->
   <!-- { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' }, -->
-  <!-- { key: 'inr', label: 'Suivi INR', icon: 'mdi:blood-bag' }, // <--- Restored Tab -->
+  <!-- { key: 'inr', label: 'Suivi INR', icon: 'mdi:blood-bag' }, -->
   <!-- { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' } -->
 <!-- ] -->
 
 <!-- const refreshPatient = async () => { -->
-  <!-- patient.value = await patientStore.getPatient(route.params.id as string) -->
+  <!-- const id = route.params.id as string -->
+  <!-- if (id) { -->
+    <!-- patient.value = await patientStore.getPatient(id) -->
+  <!-- } -->
 <!-- } -->
 
 <!-- watch(activeTab, async (newTab) => { -->
@@ -244,7 +257,6 @@ const getAge = (birthDate: string) => {
   <!-- await refreshPatient() -->
 <!-- }) -->
 
-<!-- // Gender Icon Logic -->
 <!-- const genderIcon = computed(() => { -->
   <!-- if (!patient.value?.gender) return 'mdi:account-circle-outline' -->
   <!-- const g = patient.value.gender -->
@@ -261,7 +273,6 @@ const getAge = (birthDate: string) => {
   <!-- return 'text-purple-500' -->
 <!-- }) -->
 
-<!-- // Date Formatter -->
 <!-- const formatDate = (d: string) => { -->
   <!-- if (!d) return 'N/A' -->
   <!-- return new Date(d).toLocaleDateString('fr-FR', { -->
@@ -271,7 +282,6 @@ const getAge = (birthDate: string) => {
   <!-- }) -->
 <!-- } -->
 
-<!-- // Age Calculator -->
 <!-- const getAge = (birthDate: string) => { -->
   <!-- if (!birthDate) return '' -->
   <!-- const today = new Date() -->
@@ -292,7 +302,7 @@ const getAge = (birthDate: string) => {
     <!-- <div class="bg-white border-b border-gray-100"> -->
       <!-- <div class="container mx-auto px-6 py-3"> -->
         <!-- <nav class="text-sm flex items-center text-gray-500"> -->
-          <!-- <router-link to="/patients" class="hover:text-indigo-600 transition">Patients</router-link> -->
+          <!-- <router-link to="/patients" class="hover:text-cyan-600 transition">Patients</router-link> -->
           <!-- <Icon icon="mdi:chevron-right" class="w-4 h-4 mx-2" /> -->
           <!-- <span class="font-medium text-gray-900"> -->
             <!-- {{ patient ? `${patient.first_name} ${patient.last_name}` : 'Loading...' }} -->
@@ -303,7 +313,7 @@ const getAge = (birthDate: string) => {
 
     <!-- <div class="container mx-auto px-6 py-8"> -->
       <!-- <div v-if="!patient" class="flex justify-center py-20"> -->
-        <!-- <Icon icon="mdi:loading" class="w-10 h-10 animate-spin text-indigo-600" /> -->
+        <!-- <Icon icon="mdi:loading" class="w-10 h-10 animate-spin text-cyan-600" /> -->
       <!-- </div> -->
 
       <!-- <div v-else> -->
@@ -326,7 +336,7 @@ const getAge = (birthDate: string) => {
                   <!-- <span -->
                     <!-- v-for="tag in patient.tags" -->
                     <!-- :key="tag.id" -->
-                    <!-- class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100" -->
+                    <!-- class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-100" -->
                   <!-- > -->
                     <!-- #{{ tag.tag }} -->
                   <!-- </span> -->
@@ -359,14 +369,13 @@ const getAge = (birthDate: string) => {
         <!-- </div> -->
 
         <!-- <div class="border-b border-gray-200 mb-8"> -->
-          <!-- <nav class="flex gap-6 overflow-x-auto"> -->
-            <!-- <button -->
+          <!-- <nav class="flex gap-8 overflow-x-auto justify-center"> <button -->
               <!-- v-for="tab in tabs" -->
               <!-- :key="tab.key" -->
               <!-- @click="activeTab = tab.key" -->
               <!-- class="pb-4 px-2 border-b-2 font-medium text-sm flex items-center gap-2 transition duration-200 whitespace-nowrap" -->
               <!-- :class="activeTab === tab.key -->
-                <!-- ? 'border-indigo-600 text-indigo-600' -->
+                <!-- ? 'border-cyan-600 text-cyan-700' -->
                 <!-- : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'" -->
             <!-- > -->
               <!-- <Icon :icon="tab.icon" class="w-5 h-5" /> -->
@@ -384,11 +393,11 @@ const getAge = (birthDate: string) => {
           <!-- leave-to-class="opacity-0 translate-y-1" -->
           <!-- mode="out-in" -->
         <!-- > -->
-          <!-- <div v-if="activeTab === 'demographics'"> -->
-             <!-- <DemographicsHistory :patient="patient" /> -->
-          <!-- </div> -->
 
-          <!-- <div v-else-if="activeTab === 'consultations'"> -->
+         <!-- <div v-if="activeTab === 'demographics'"> -->
+   <!-- <DemographicsHistory :patient="patient" @refresh-patient="refreshPatient" /> -->
+<!-- </div> -->
+                 <!-- <div v-else-if="activeTab === 'consultations'"> -->
              <!-- <PatientConsultations :patient="patient" @refresh-patient="refreshPatient" /> -->
           <!-- </div> -->
 
@@ -409,3 +418,4 @@ const getAge = (birthDate: string) => {
     <!-- </div> -->
   <!-- </div> -->
 <!-- </template> -->
+
