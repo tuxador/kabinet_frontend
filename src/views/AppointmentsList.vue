@@ -2,6 +2,10 @@
 import AppBar from '../components/AppBar.vue'
 import AppointmentTable from '../components/AppointmentTable.vue'
 import Footer from '../components/Footer.vue'
+
+
+document.title = `Rendez-vous | Kabinet`
+
 </script>
 
 <template>

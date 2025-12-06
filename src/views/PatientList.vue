@@ -18,6 +18,9 @@ const currentPage = ref(1)
 const itemsPerPage = 10
 const error = ref<string | null>(null)
 
+document.title = `Patients | Kabinet`
+
+
 onMounted(async () => {
   try {
     await appointmentStore.loadAppointments(1, 50)

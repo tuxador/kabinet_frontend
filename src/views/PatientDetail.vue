@@ -21,7 +21,7 @@ const tabs = [
   { key: 'consultations', label: 'Consultations', icon: 'mdi:stethoscope' },
   { key: 'schedules', label: 'Appointments', icon: 'mdi:calendar-clock' },
   { key: 'inr', label: 'Suivi INR', icon: 'mdi:blood-bag' },
-  { key: 'ordonnances', label: 'Prescriptions & Certificates', icon: 'mdi:file-document' }
+  { key: 'ordonnances', label: 'Ordonnances & Certificats', icon: 'mdi:file-document' }
 ]
 
 const refreshPatient = async () => {

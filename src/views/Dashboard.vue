@@ -2,6 +2,8 @@
 import AppBar from '../components/AppBar.vue'
 import TodayAppointmentTable from '../components/TodayAppointmentTable.vue'
 import Footer from '../components/Footer.vue'
+
+      document.title = `Dashboard | Kabinet`
 </script>
 
 <template>
