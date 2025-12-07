@@ -1,6 +1,7 @@
 <!-- components/PatientINR.vue -->
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 import {
   Chart as ChartJS,
@@ -212,6 +213,7 @@ const saveInr = async () => {
 
     if (isEditing.value) {
       await axios.put(`/inrs/${currentInr.value.id}`, payload)
+      toast.success('INR  ajouté')
     } else {
       await axios.post('/inrs', payload)
     }
@@ -221,7 +223,7 @@ const saveInr = async () => {
     props.patient.inrs = res.data.inrs
     showModal.value = false
   } catch (err: any) {
-    alert('Erreur : ' + (err.response?.data?.detail || err.message))
+    toast.error('Erreur : ' + (err.response?.data?.detail || err.message))
   }
 }
 

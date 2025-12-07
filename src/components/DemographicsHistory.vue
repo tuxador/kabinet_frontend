@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, computed, onMounted } from 'vue'
 import { usePatientStore } from '../stores/patient'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
@@ -137,21 +138,22 @@ const cancelEdit = () => {
   isEditing.value = false
   hydrateForm(props.patient)
 }
-
 const submitEdit = async () => {
   if (!form.value.first_name || !form.value.last_name) {
-    alert('First Name and Last Name are required.')
+    toast.warning('Le nom et le prénom sont obligatoires.')
     return
   }
 
-  try {
+try {
     await patientStore.updatePatient(props.patient.id, { ...form.value })
     emit('refresh-patient')
     isEditing.value = false
+    toast.success('Informations mises à jour.')
   } catch (e) {
     console.error('Failed to update patient:', e)
-    alert('Failed to save changes.')
+    toast.error('Échec de la mise à jour.')
   }
+
 }
 </script>
 

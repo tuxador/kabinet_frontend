@@ -4,6 +4,7 @@ import { useAppointmentStore } from '../stores/appointment'
 import { usePatientStore } from '../stores/patient'
 import type { Patient } from '../types/patient'
 import type { Appointment } from '../types/appointment'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
@@ -134,7 +135,7 @@ const deleteAppointment = async (id: number) => {
     await appointmentStore.deleteAppointment(id)
     fetchAppointments() // Refresh list
   } catch (err) {
-    alert('Failed to delete appointment')
+    toast.error('Failed to delete appointment')
     console.error(err)
   }
 }
@@ -165,8 +166,11 @@ const submitForm = async () => {
     }
     showModal.value = false
     fetchAppointments()
+    toast.success('Rendez-vous ajouté avec succès', {
+    position: toast.POSITION.BOTTOM_CENTER,
+  })
   } catch (err) {
-    alert('Failed to save appointment')
+    toast.error('Failed to save appointment')
     console.error(err)
   }
 }

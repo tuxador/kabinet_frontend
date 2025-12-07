@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { usePatientStore } from '../stores/patient'
-
-const props = defineProps<{
+import { toast } from 'vue3-toastify';const props = defineProps<{
   visible: boolean
 }>()
 
@@ -94,7 +93,12 @@ const handleBackdropClick = (e: MouseEvent) => {
 }
 
 const submitForm = async () => {
-  if (!isFormValid.value) return
+
+  if (!isFormValid.value) {
+    toast.warning("Veuillez remplir tous les champs obligatoires (*).")
+    return
+  }
+  //return
 
   try {
     await patientStore.addPatient({
@@ -106,10 +110,12 @@ const submitForm = async () => {
 
     emit('added')
     close()
+    toast.success('Patient créé avec succès !')
   } catch (error: any) {
     console.error('Add patient failed:', error)
-    alert('Error adding patient')
+    toast.error("Erreur lors de la création du patient.")
   }
+
 }
 </script>
 

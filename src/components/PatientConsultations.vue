@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { format } from 'date-fns'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 import type { Patient } from '../types/patient'
 import PatientCorrespondance from './PatientCorrespondance.vue' // <--- ADD IMPORT
@@ -175,10 +176,10 @@ const submitConsultation = async () => {
     showModal.value = false
     resetForm()
     refresh()
-    alert('Consultation saved successfully')
+    toast.success('Consultation sauvegardée')
   } catch (error) {
     console.error(error)
-    alert('Error saving consultation')
+    toast.error('Erreur lors de la sauvegarde de la consultation')
   }
 }
 
@@ -189,7 +190,7 @@ const deleteConsultation = async (id: number) => {
     refresh()
   } catch (error) {
     console.error(error)
-    alert('Error deleting consultation')
+    toast.error('Error deleting consultation')
   }
 }
 

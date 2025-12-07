@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useAppointmentStore } from '../stores/appointment'
 import { usePatientStore } from '../stores/patient'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
@@ -109,16 +110,20 @@ const submitForm = async () => {
     paid: form.value.paid,
   }
 
-  try {
+try {
     await appointmentStore.addAppointment(payload)
     emit('added')
     close()
-    alert('Appointment added successfully!')
+    // REPLACED: alert('Appointment added successfully!')
+    toast.success('Rendez-vous ajouté avec succès !')
   } catch (err) {
-    alert('Failed to add appointment')
     console.error(err)
+    // REPLACED: alert('Failed to add appointment')
+    toast.error("Erreur lors de l'ajout du rendez-vous.")
   }
-}
+
+
+  }
 </script>
 
 <template>

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { format } from 'date-fns'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 import type { Patient } from '../types/patient'
 
@@ -98,9 +99,10 @@ const submitForm = async () => {
 
     showModal.value = false
     refresh()
+    toast.success('Courrier ajouté avec succès!')
   } catch (error) {
     console.error(error)
-    alert('Erreur lors de la sauvegarde')
+    toast.error('Erreur lors de la sauvegarde')
   }
 }
 
@@ -109,9 +111,10 @@ const deleteItem = async (id: number) => {
   try {
     await axios.delete(`/correspondances/${id}`)
     refresh()
+    toast.info('Courrier supprimé')
   } catch (error) {
     console.error(error)
-    alert('Erreur suppression')
+    toast.warn('Erreur suppression')
   }
 }
 </script>

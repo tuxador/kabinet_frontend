@@ -77,6 +77,7 @@ const closeSidebar = () => (showSidebar.value = false)
 
 const goToPatients = () => { router.push('/patients'); closeSidebar() }
 const goToAppointments = () => { router.push('/appointments'); closeSidebar() }
+const goToCalendar = () => { router.push('/calendar'); closeSidebar() }
 const logout = () => {
   authStore.logout()
   router.push('/login')
@@ -223,6 +224,11 @@ const logout = () => {
               <button @click="goToAppointments" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:calendar-clock" class="w-6 h-6 text-cyan-600" />
                 <span class="font-medium">Rendez-vous</span>
+              </button>
+
+               <button @click="goToCalendar" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
+                <Icon icon="mdi:calendar-multiselect" class="w-6 h-6 text-cyan-600" />
+                <span class="font-medium">Calendrier</span>
               </button>
               <button @click="showPatientModal = true; closeSidebar()" class="w-full text-left px-5 py-3.5 text-gray-700 hover:bg-cyan-50 rounded-xl transition flex items-center space-x-4">
                 <Icon icon="mdi:account-plus" class="w-6 h-6 text-cyan-600" />

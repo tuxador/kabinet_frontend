@@ -3,7 +3,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-
+import { toast } from 'vue3-toastify';
 const router = useRouter()
 const authStore = useAuthStore()
 
@@ -15,7 +15,7 @@ const submit = async () => {
     await authStore.login(username.value, password.value)
     router.push('/')
   } catch (error) {
-    alert('Login failed. Check credentials.')
+    toast.error('Login failed. Check credentials.')
   }
 }
 </script>

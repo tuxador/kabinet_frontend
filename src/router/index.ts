@@ -1,13 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-// === Vues (components ou pages) ===
-import LoginView from '@/views/LoginView.vue'
-import PatientsView from '@/views/PatientsView.vue'
+// === Corrected Imports based on your project structure ===
+import Login from '@/views/Login.vue'
+import Dashboard from '@/views/Dashboard.vue'
+import PatientList from '@/views/PatientList.vue'
 import PatientDetail from '@/views/PatientDetail.vue'
-import AppointmentsView from '@/views/AppointmentsView.vue'
-import ProfileView from '@/views/ProfileView.vue'
-import DashboardView from '@/views/DashboardView.vue'
+import AppointmentsList from '@/views/AppointmentsList.vue'
+import UserProfile from '@/views/UserProfile.vue'
+import CalendarView from '@/views/CalendarView.vue' // <--- The new view
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -15,40 +16,45 @@ const router = createRouter({
     {
       path: '/',
       name: 'Dashboard',
-      component: DashboardView,
-      meta: { requiresAuth: true, title: 'Dashboard' } // Added Title
+      component: Dashboard,
+      meta: { requiresAuth: true, title: 'Dashboard' }
     },
     {
       path: '/login',
       name: 'Login',
-      component: LoginView,
-      meta: { title: 'Login' } // Added Title
+      component: Login,
+      meta: { title: 'Login' }
     },
     {
       path: '/patients',
       name: 'Patients',
-      component: PatientsView,
-      meta: { requiresAuth: true, title: 'Patients List' } // Added Title
+      component: PatientList,
+      meta: { requiresAuth: true, title: 'Patients List' }
     },
     {
       path: '/patient/:id',
       name: 'PatientDetail',
       component: PatientDetail,
       props: true,
-      // We set a default, but the component will override it dynamically
       meta: { requiresAuth: true, title: 'Patient Details' }
     },
     {
       path: '/appointments',
       name: 'Appointments',
-      component: AppointmentsView,
-      meta: { requiresAuth: true, title: 'Appointments' } // Added Title
+      component: AppointmentsList,
+      meta: { requiresAuth: true, title: 'Appointments' }
+    },
+    {
+      path: '/calendar',
+      name: 'Calendar',
+      component: CalendarView,
+      meta: { requiresAuth: true, title: 'Calendrier' } // <--- The Calendar Route
     },
     {
       path: '/profile',
       name: 'Profile',
-      component: ProfileView,
-      meta: { requiresAuth: true, title: 'User Profile' } // Added Title
+      component: UserProfile,
+      meta: { requiresAuth: true, title: 'User Profile' }
     },
     {
       path: '/:pathMatch(.*)*',
@@ -60,13 +66,16 @@ const router = createRouter({
 // Authentication Guard
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
+  // Ensure store is loaded (if using persistence)
+  // authStore.loadFromStorage()
+
   if (to.meta.requiresAuth && !authStore.isLoggedIn) {
     return next('/login')
   }
   next()
 })
 
-// NEW: Global Title Handler
+// Global Title Handler
 router.afterEach((to) => {
   const defaultTitle = 'Kabinet'
   if (to.meta.title) {
@@ -77,79 +86,3 @@ router.afterEach((to) => {
 })
 
 export default router
-
-
-
-// // src/router/index.ts
-// import { createRouter, createWebHistory } from 'vue-router'
-// import { useAuthStore } from '@/stores/auth'
-
-// // === Vues (components ou pages) ===
-// import LoginView from '@/views/LoginView.vue'
-// import PatientsView from '@/views/PatientsView.vue'
-// import PatientDetail from '@/views/PatientDetail.vue'
-// import AppointmentsView from '@/views/AppointmentsView.vue'
-// import ProfileView from '@/views/ProfileView.vue'
-// import DashboardView from '@/views/DashboardView.vue' // optionnel
-
-// const router = createRouter({
-//   history: createWebHistory(import.meta.env.BASE_URL),
-//   routes: [
-//     {
-//       path: '/',
-//       name: 'Dashboard',
-//       component: DashboardView,
-//       meta: { requiresAuth: true }
-//     },
-//     {
-//       path: '/login',
-//       name: 'Login',
-//       component: LoginView
-//     },
-//     {
-//       path: '/patients',
-//       name: 'Patients',
-//       component: PatientsView,
-//       meta: { requiresAuth: true }
-//     },
-//     {
-//       path: '/patient/:id',
-//       name: 'PatientDetail',           // ← CE NAME EST CRUCIAL !
-//       component: PatientDetail,
-//       props: true,
-//       meta: { requiresAuth: true }
-//     },
-//     {
-//       path: '/appointments',
-//       name: 'Appointments',
-//       component: AppointmentsView,
-//       meta: { requiresAuth: true }
-//     },
-//     {
-//       path: '/profile',
-//       name: 'Profile',
-//       component: ProfileView,
-//       meta: { requiresAuth: true }
-//     },
-
-//     // 404
-//     {
-//       path: '/:pathMatch(.*)*',
-//       redirect: '/'
-//     }
-//   ]
-// })
-
-// // Garde de navigation
-// router.beforeEach((to, from, next) => {
-//   const authStore = useAuthStore()
-
-//   if (to.meta.requiresAuth && !authStore.isLoggedIn) {
-//     return next('/login')
-//   }
-
-//   next()
-// })
-
-// export default router
-

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import axios from 'axios'
 import { format, differenceInDays, parseISO, addDays } from 'date-fns'
 import type { Patient } from '../types/patient'
+import { toast } from 'vue3-toastify';
 import { Icon } from '@iconify/vue'
 
 const props = defineProps<{
@@ -123,11 +124,14 @@ const deleteItem = async (endpoint: string, id: number) => {
   try {
     await axios.delete(`/${endpoint}/${id}`)
     refresh()
+    toast.success('Élément supprimé.')
   } catch (e) {
     console.error(e)
-    alert('Error deleting item')
+    toast.error('Erreur lors de la suppression.')
   }
 }
+
+
 
 // --- UI Helpers ---
 const getCertificatLabel = (type: string) => {
@@ -227,10 +231,12 @@ const submitCertificat = async () => {
 
     showCert.value = false
     refresh()
+    toast.success('Certificat enregistré !')
   } catch (e) {
     console.error(e)
-    alert('Error saving certificat')
+    toast.error("Erreur lors de l'enregistrement.")
   }
+
 }
 
 // --- ORDONNANCE ACTIONS ---
@@ -284,10 +290,14 @@ const submitOrdonnance = async () => {
     }
     showOrdo.value = false
     refresh()
+    toast.success('Ordonnance enregistrée !')
   } catch (e) {
     console.error(e)
-    alert('Error saving ordonnance')
+    toast.error("Erreur lors de l'enregistrement.")
   }
+
+
+
 }
 
 // --- ARRET ACTIONS ---
@@ -323,7 +333,7 @@ const submitArret = async () => {
     const durationDays = differenceInDays(end, start) + 1
 
     if (durationDays <= 0) {
-      alert('La date de fin doit être postérieure à la date de début.')
+      toast.warn('La date de fin doit être postérieure à la date de début.')
       return
     }
 
@@ -341,9 +351,10 @@ const submitArret = async () => {
     }
     showArret.value = false
     refresh()
+    toast.success('Arrêt ajouté avec succès')
   } catch (e) {
     console.error(e)
-    alert('Erreur lors de la sauvegarde de l\'arrêt')
+    toast.error('Erreur lors de la sauvegarde de l\'arrêt')
   }
 }
 
@@ -403,9 +414,10 @@ const submitStomato = async () => {
 
     showStomato.value = false
     refresh()
+    toast.success('Demande de stomato  ajoutéé avec succès')
   } catch (e) {
     console.error(e)
-    alert('Error saving Stomato record')
+    toast.warn('Error saving Stomato record')
   }
 }
 
