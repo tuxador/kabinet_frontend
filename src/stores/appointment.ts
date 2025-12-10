@@ -49,6 +49,8 @@ export const useAppointmentStore = defineStore('appointment', () => {
         ABPM: appointmentData.ABPM ?? appointmentData.abpm,
         Holter: appointmentData.Holter ?? appointmentData.holter ?? false,
         stress_test: appointmentData.stress_test ?? appointmentData.stressTest,
+        tsa: appointmentData.tsa ?? appointmentData.tsa,
+        mi: appointmentData.mi ??  appointmentData.mi,
         paid: appointmentData.paid || 0
       })
       appointments.value.push(response.data)
@@ -70,7 +72,9 @@ export const useAppointmentStore = defineStore('appointment', () => {
         echography: updates.echography ?? updates.echo,
         ABPM: updates.ABPM ?? updates.abpm,
         stress_test: updates.stress_test ?? updates.stressTest,
-        Holter: updates.Holter ?? updates.holter
+        Holter: updates.Holter ?? updates.holter,
+        tsa: updates.tsa,
+        mi: updates.mi,
       }
 
       const response = await axios.put(`/appointments/${id}`, payload)

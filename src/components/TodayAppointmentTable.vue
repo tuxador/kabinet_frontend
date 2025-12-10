@@ -62,14 +62,23 @@ const getPatientName = (id: string) => {
   return p ? `${p.first_name} ${p.last_name}` : 'Patient...'
 }
 
-const getBadges = (appt: any) => {
-  const b = []
-  if (appt.emergency) b.push({ l: 'URGENT', c: 'bg-red-100 text-red-800 border-red-300 font-bold' })
-  if (appt.consultation) b.push({ l: 'Consult', c: 'bg-blue-100 text-blue-800 border-blue-300' })
-  if (appt.EKG) b.push({ l: 'ECG', c: 'bg-cyan-100 text-cyan-800 border-cyan-300' })
-  if (appt.echography) b.push({ l: 'Écho', c: 'bg-green-100 text-green-800 border-green-300' })
-  return b
+
+const getBadges = (appt: Appointment) => {
+  const badges = []
+  if (appt.emergency) badges.push({ label: 'URGENT', color: 'bg-red-100 text-red-800 font-bold border-red-200' })
+  if (appt.consultation) badges.push({ label: 'CS', color: 'bg-blue-50 text-blue-700 border-blue-100' })
+  if (appt.EKG) badges.push({ label: 'ECG', color: 'bg-cyan-50 text-cyan-700 border-cyan-100' })
+  if (appt.echography) badges.push({ label: 'Echo', color: 'bg-green-50 text-green-700 border-green-100' })
+  if (appt.tsa) badges.push({ label: 'TSA', color: 'bg-purple-50 text-purple-700 border-purple-100' })
+  if (appt.mi) badges.push({ label: 'MI', color: 'bg-orange-50 text-orange-700 border-orange-100' })
+  if (appt.ABPM) badges.push({ label: 'ABPM', color: 'bg-yellow-50 text-yellow-700 border-yellow-100' })
+  if (appt.Holter) badges.push({ label: 'Holter', color: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-100' })
+  if (appt.stress_test) badges.push({ label: 'Stress', color: 'bg-pink-50 text-pink-700 border-pink-100' })
+  return badges
 }
+
+
+
 
 const openPatient = (id: string) => router.push(`/patient/${id}`)
 </script>
@@ -140,11 +149,15 @@ const openPatient = (id: string) => router.push(`/patient/${id}`)
 
               <td class="px-6 py-4">
                 <div class="flex flex-wrap gap-1">
-                  <span v-for="b in getBadges(appt)" :key="b.l"
+
+                 <span
+                    v-for="(b, index) in getBadges(appt)"
+                    :key="index"
                     class="px-2 py-1 rounded text-[10px] font-bold border uppercase tracking-wide"
-                    :class="b.c">
-                    {{ b.l }}
-                  </span>
+                    :class="b.color">
+                      {{ b.label }}
+                </span>
+
                 </div>
               </td>
 

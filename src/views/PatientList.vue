@@ -5,7 +5,6 @@ import { usePatientStore } from '../stores/patient'
 import { useAppointmentStore } from '../stores/appointment'
 import AppBar from '../components/AppBar.vue'
 import { Icon } from '@iconify/vue'
-import type { Patient } from '../types/patient'
 
 const router = useRouter()
 const patientStore = usePatientStore()
@@ -19,7 +18,6 @@ const itemsPerPage = 10
 const error = ref<string | null>(null)
 
 document.title = `Patients | Kabinet`
-
 
 onMounted(async () => {
   try {
@@ -72,11 +70,19 @@ const toggleSort = (field: 'last_name' | 'birth') => {
 
 const viewPatient = (id: string) => router.push(`/patient/${id}`)
 
+
+// src/views/PatientList.vue
+
 const formatDate = (iso: string): string => {
   if (!iso) return '—'
   const date = new Date(iso)
-  return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString('en-US')
+  // Changed 'en-US' to 'fr-FR'
+  return isNaN(date.getTime()) ? 'Invalid Date' : date.toLocaleDateString('fr-FR')
 }
+
+
+
+
 
 const getLastConsultation = (patientId: string): string => {
   const appts = appointmentStore.appointments.filter(ap => ap.patient_id === patientId)
@@ -87,6 +93,39 @@ const getLastConsultation = (patientId: string): string => {
     return yDate - xDate
   })[0]
   return formatDate(last.appointment_datetime)
+}
+
+// --- NEW: Dynamic Tag Colors ---
+const getTagColor = (tagName: string) => {
+  const name = tagName.toLowerCase().trim()
+
+  // 1. Specific overrides for known types (matching AppointmentTable)
+  if (name.includes('urgent') || name.includes('urgence')) return 'bg-red-100 text-red-800 border-red-200'
+  if (name.includes('consultation')) return 'bg-blue-50 text-blue-700 border-blue-100'
+  if (name.includes('ecg') || name.includes('ekg')) return 'bg-cyan-50 text-cyan-700 border-cyan-100'
+  if (name.includes('echo')) return 'bg-green-50 text-green-700 border-green-100'
+  if (name.includes('diabete') || name.includes('diabète')) return 'bg-orange-50 text-orange-700 border-orange-100'
+  if (name.includes('hta') || name.includes('tension')) return 'bg-rose-50 text-rose-700 border-rose-100'
+
+  // 2. Deterministic color generation for everything else
+  // This ensures "Tag A" is always the same color, but different from "Tag B"
+  const colors = [
+    'bg-indigo-50 text-indigo-700 border-indigo-100',
+    'bg-purple-50 text-purple-700 border-purple-100',
+    'bg-teal-50 text-teal-700 border-teal-100',
+    'bg-amber-50 text-amber-700 border-amber-100',
+    'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-100',
+    'bg-lime-50 text-lime-700 border-lime-100',
+    'bg-sky-50 text-sky-700 border-sky-100',
+  ]
+
+  let hash = 0
+  for (let i = 0; i < tagName.length; i++) {
+    hash = tagName.charCodeAt(i) + ((hash << 5) - hash)
+  }
+
+  const index = Math.abs(hash) % colors.length
+  return colors[index]
 }
 </script>
 
@@ -132,45 +171,30 @@ const getLastConsultation = (patientId: string): string => {
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th
-                  @click="toggleSort('last_name')"
-                  class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-cyan-700 transition-colors select-none"
-                >
+                <th @click="toggleSort('last_name')" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-cyan-700 transition-colors select-none">
                   <div class="flex items-center gap-1">
                     Full Name
                     <Icon v-if="sortBy === 'last_name'" :icon="sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin'" class="w-4 h-4" />
                     <Icon v-else icon="mdi:arrow-up-down-thin" class="w-4 h-4 opacity-30" />
                   </div>
                 </th>
-
-                <th
-                  @click="toggleSort('birth')"
-                  class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-cyan-700 transition-colors select-none"
-                >
+                <th @click="toggleSort('birth')" class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider cursor-pointer hover:text-cyan-700 transition-colors select-none">
                   <div class="flex items-center gap-1">
                     DOB
                     <Icon v-if="sortBy === 'birth'" :icon="sortDir === 'asc' ? 'mdi:arrow-up-thin' : 'mdi:arrow-down-thin'" class="w-4 h-4" />
                     <Icon v-else icon="mdi:arrow-up-down-thin" class="w-4 h-4 opacity-30" />
                   </div>
                 </th>
-
-                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Phone 1
-                </th>
-
-                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Phone 2
-                </th>
-
-                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
-                  Last Visit
-                </th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Address</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Phone 1</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Phone 2</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tags</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Last Visit</th>
                 <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-for="patient in patientStore.patients" :key="patient.id" class="hover:bg-cyan-50/30 transition-colors">
-
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   <div class="flex items-center gap-3">
                     <div class="h-8 w-8 rounded-full bg-cyan-100 flex items-center justify-center text-cyan-700 font-bold text-xs border border-cyan-200">
@@ -179,28 +203,32 @@ const getLastConsultation = (patientId: string): string => {
                     {{ patient.first_name }} {{ patient.last_name }}
                   </div>
                 </td>
-
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ formatDate(patient.birth) }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {{ formatDate(patient.birth) }}
+                   <div class="truncate max-w-[150px]" :title="patient.adresse">
+                      {{ patient.adresse || '—' }}
+                   </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.phone1 || '—' }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.phone2 || '—' }}</td>
+
+                <td class="px-6 py-4 text-sm text-gray-500">
+                  <div class="flex flex-wrap gap-1 max-w-[200px]">
+                    <span
+                      v-for="tag in patient.tags"
+                      :key="tag.id"
+                      class="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wide"
+                      :class="getTagColor(tag.tag)"
+                    >
+                      {{ tag.tag }}
+                    </span>
+                    <span v-if="!patient.tags || patient.tags.length === 0" class="text-gray-300 text-xs">—</span>
+                  </div>
                 </td>
 
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {{ patient.phone1 || '—' }}
-                </td>
-
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {{ patient.phone2 || '—' }}
-                </td>
-
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {{ getLastConsultation(patient.id) }}
-                </td>
-
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ getLastConsultation(patient.id) }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button
-                    @click="viewPatient(patient.id)"
-                    class="text-cyan-700 hover:text-cyan-900 bg-cyan-50 hover:bg-cyan-100 px-3 py-1 rounded-md transition-colors font-medium border border-cyan-100"
-                  >
+                  <button @click="viewPatient(patient.id)" class="text-cyan-700 hover:text-cyan-900 bg-cyan-50 hover:bg-cyan-100 px-3 py-1 rounded-md transition-colors font-medium border border-cyan-100">
                     View Details
                   </button>
                 </td>
@@ -215,20 +243,8 @@ const getLastConsultation = (patientId: string): string => {
             <span class="ml-2 hidden sm:inline">({{ patientStore.total }} total)</span>
           </div>
           <div class="flex space-x-2">
-            <button
-              @click="prevPage"
-              :disabled="currentPage === 1"
-              class="px-3 py-1 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              Prev
-            </button>
-            <button
-              @click="nextPage"
-              :disabled="currentPage === totalPages"
-              class="px-3 py-1 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              Next
-            </button>
+            <button @click="prevPage" :disabled="currentPage === 1" class="px-3 py-1 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">Prev</button>
+            <button @click="nextPage" :disabled="currentPage === totalPages" class="px-3 py-1 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">Next</button>
           </div>
         </div>
       </div>

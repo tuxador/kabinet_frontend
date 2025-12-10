@@ -75,18 +75,22 @@ const formatDateTime = (dt: string) => new Date(dt).toLocaleString('en-US', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
 })
 
-// Helper for Badges
+
 const getTestBadges = (appt: Appointment) => {
   const badges = []
   if (appt.consultation) badges.push({ label: 'CS', color: 'bg-blue-100 text-blue-800' })
   if (appt.EKG) badges.push({ label: 'EKG', color: 'bg-cyan-100 text-cyan-800' })
   if (appt.echography) badges.push({ label: 'ECHO', color: 'bg-green-100 text-green-800' })
+  if (appt.tsa) badges.push({ label: 'TSA', color: 'bg-purple-100 text-purple-800' })
+  if (appt.mi) badges.push({ label: 'MI', color: 'bg-orange-100 text-orange-800' })
   if (appt.ABPM) badges.push({ label: 'ABPM', color: 'bg-yellow-100 text-yellow-800' })
   if (appt.Holter) badges.push({ label: 'HOLTER', color: 'bg-purple-100 text-purple-800' })
-  if (appt.stress_test) badges.push({ label: 'STRESS', color: 'bg-orange-100 text-orange-800' })
+  if (appt.stress_test) badges.push({ label: 'STRESS', color: 'bg-pink-100 text-pink-800' })
   if (appt.emergency) badges.push({ label: 'URGENT', color: 'bg-red-100 text-red-800 font-bold' })
   return badges
 }
+
+
 
 // --- Actions ---
 
@@ -102,6 +106,8 @@ const openNewModal = () => {
     echography: false,
     ABPM: false,
     Holter: false,
+    tsa: false,
+    mi: false,
     stress_test: false,
     emergency: false,
     paid: 0

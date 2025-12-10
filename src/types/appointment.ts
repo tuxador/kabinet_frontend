@@ -13,6 +13,8 @@ export interface Appointment {
   echography: boolean // Echo test, default false (maps to frontend 'echo')
   ABPM: boolean // Default false (maps to frontend 'abpm')
   Holter: boolean // Default false (add to frontend if needed)
+  tsa: boolean
+  mi: boolean
   stress_test: boolean // Default false (maps to frontend 'stressTest')
   paid: number // Default 0
 

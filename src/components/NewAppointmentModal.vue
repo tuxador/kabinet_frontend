@@ -34,6 +34,8 @@ const form = ref({
   echography: false,
   ABPM: false,
   Holter: false,
+  tsa: false,
+  mi: false,
   stress_test: false,
   emergency: false,
   paid: 0
@@ -87,6 +89,8 @@ watch(() => props.visible, (val) => {
         echography: appt.echography,
         ABPM: appt.ABPM,
         Holter: appt.Holter,
+        tsa: appt.tsa || false,
+        mi: appt.mi || false,
         stress_test: appt.stress_test,
         emergency: appt.emergency,
         paid: appt.paid
@@ -237,17 +241,23 @@ const submitForm = async () => {
             </div>
           </div>
 
-          <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
-            <p class="text-sm font-bold text-gray-700 mb-3 uppercase tracking-wide">Examination Type</p>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.consultation" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Consultation</span></label>
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.EKG" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>ECG</span></label>
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.echography" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Echography</span></label>
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.ABPM" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>ABPM</span></label>
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.Holter" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Holter</span></label>
-              <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.stress_test" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Stress Test</span></label>
-            </div>
-          </div>
+<div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+    <p class="text-sm font-bold text-gray-700 mb-3 uppercase tracking-wide">Examination Type</p>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.consultation" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Consultation</span></label>
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.EKG" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>ECG</span></label>
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.echography" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Echography</span></label>
+
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.tsa" type="checkbox" class="w-5 h-5 text-purple-600 rounded" /> <span>Echo TSA</span></label>
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.mi" type="checkbox" class="w-5 h-5 text-orange-600 rounded" /> <span>Echo MI</span></label>
+
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.ABPM" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>ABPM</span></label>
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.Holter" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Holter</span></label>
+      <label class="flex items-center space-x-3 cursor-pointer"><input v-model="form.stress_test" type="checkbox" class="w-5 h-5 text-indigo-600 rounded" /> <span>Stress Test</span></label>
+    </div>
+    </div>
+
+
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
              <div>
