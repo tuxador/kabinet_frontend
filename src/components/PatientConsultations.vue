@@ -184,10 +184,36 @@ const deleteConsultation = async (id: number) => {
   }
 }
 
-const openPdf = (id: number) => {
-  const url = `${axios.defaults.baseURL}/consultations/api/patients/${props.patient.slug}/consultations/${id}/pdf`
-  window.open(url, '_blank')
+// 1. Add this helper function
+const getApiUrl = (path: string) => {
+  const baseURL = axios.defaults.baseURL || ''
+  return `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
 }
+
+// 2. Update openPdf to take an ID and build the specific URL
+const openPdf = async (id: number) => {
+  try {
+    // Construct the specific URL for Consultations
+    const path = `/consultations/api/patients/${props.patient.slug}/consultations/${id}/pdf`
+
+    const response = await axios.get(getApiUrl(path), {
+      responseType: 'blob'
+    })
+
+    const file = new Blob([response.data], { type: 'application/pdf' })
+    const fileURL = URL.createObjectURL(file)
+    window.open(fileURL, '_blank')
+  } catch (error) {
+    console.error('Error downloading PDF:', error)
+    toast.error("Impossible d'ouvrir le PDF (Non autorisé)")
+  }
+}
+
+//const openPdf = (id: number) => {
+//  const url = `${axios.defaults.baseURL}/consultations/api/patients/${props.patient.slug}/consultations/${id}/pdf`
+//  window.open(url, '_blank')
+// }
+
 </script>
 
 <template>

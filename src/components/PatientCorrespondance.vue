@@ -61,13 +61,36 @@ const getApiUrl = (path: string) => {
   return `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
 }
 
-const openPdf = (id: number) => {
+//const openPdf = (id: number) => {
   // Matches router: /correspondances/{id}/export OR custom endpoint
   // Using the patient-aware endpoint if you added it, otherwise standard export
   // Assuming standard export for simplicity or update router to match pattern
-  const url = `${axios.defaults.baseURL}/correspondances/api/patients/${props.patient.slug}/correspondances/${id}`
-  window.open(url, '_blank')
+//  const url = `${axios.defaults.baseURL}/correspondances/api/patients/${props.patient.slug}/correspondances/${id}`
+//  window.open(url, '_blank')
+//}
+
+
+
+// Update openPdf for Correspondances
+const openPdf = async (id: number) => {
+  try {
+    // Construct the specific URL for Correspondances
+    const path = `/correspondances/api/patients/${props.patient.slug}/correspondances/${id}`
+
+    const response = await axios.get(getApiUrl(path), {
+      responseType: 'blob'
+    })
+
+    const file = new Blob([response.data], { type: 'application/pdf' })
+    const fileURL = URL.createObjectURL(file)
+    window.open(fileURL, '_blank')
+  } catch (error) {
+    console.error('Error downloading PDF:', error)
+    toast.error("Impossible d'ouvrir le PDF (Non autorisé)")
+  }
 }
+
+
 
 // --- Actions ---
 const openEdit = (item: any) => {

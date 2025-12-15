@@ -116,11 +116,27 @@ const getApiUrl = (path: string) => {
   return `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
 }
 
-const openPdf = (path: string) => {
-  if (typeof window !== 'undefined') {
-    window.open(getApiUrl(path), '_blank')
+
+const openPdf = async (path: string) => {
+  try {
+    // 1. Fetch the PDF data as a Blob using Axios (includes Auth Token)
+    const response = await axios.get(getApiUrl(path), {
+      responseType: 'blob'
+    })
+
+    // 2. Create a Blob URL
+    const file = new Blob([response.data], { type: 'application/pdf' })
+    const fileURL = URL.createObjectURL(file)
+
+    // 3. Open the Blob URL in a new tab
+    window.open(fileURL, '_blank')
+  } catch (error) {
+    console.error('Error downloading PDF:', error)
+    toast.error("Impossible d'ouvrir le PDF (Non autorisé)")
   }
 }
+
+
 
 const deleteItem = async (endpoint: string, id: number) => {
   if (!confirm('Supprimer cet élément ?')) return

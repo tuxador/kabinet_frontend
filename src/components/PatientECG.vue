@@ -133,9 +133,36 @@ const deleteItem = async (id: number) => {
   }
 }
 
-const openPdf = (id: number) => {
-  const url = `${axios.defaults.baseURL}/ecgs/api/patients/${props.patient.slug}/ecgs/${id}`
-  window.open(url, '_blank')
+//const openPdf = (id: number) => {
+//  const url = `${axios.defaults.baseURL}/ecgs/api/patients/${props.patient.slug}/ecgs/${id}`
+//  window.open(url, '_blank')
+// }
+
+
+
+// 1. Add helper
+const getApiUrl = (path: string) => {
+  const baseURL = axios.defaults.baseURL || ''
+  return `${baseURL.replace(/\/$/, '')}/${path.replace(/^\//, '')}`
+}
+
+// 2. Update openPdf for ECGs
+const openPdf = async (id: number) => {
+  try {
+    // Construct the specific URL for ECGs
+    const path = `/ecgs/api/patients/${props.patient.slug}/ecgs/${id}`
+
+    const response = await axios.get(getApiUrl(path), {
+      responseType: 'blob'
+    })
+
+    const file = new Blob([response.data], { type: 'application/pdf' })
+    const fileURL = URL.createObjectURL(file)
+    window.open(fileURL, '_blank')
+  } catch (error) {
+    console.error('Error downloading PDF:', error)
+    toast.error("Impossible d'ouvrir le PDF (Non autorisé)")
+  }
 }
 
 const formatDate = (d: string) => format(new Date(d), 'dd/MM/yyyy')
