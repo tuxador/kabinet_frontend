@@ -14,12 +14,13 @@ const appointmentStore = useAppointmentStore()
 const showModal = ref(false)
 const selectedAppointment = ref<any>(null)
 
-// --- Calendar Configuration ---
+
+
 const calendarOptions = ref({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'timeGridWeek',
-  locales: [frLocale], // <--- 2. Register Locale
-  locale: 'fr',        // <--- 3. Set Active Locale
+  locales: [frLocale],
+  locale: 'fr',
   firstDay: 6,
   headerToolbar: {
     left: 'prev,next today',
@@ -40,9 +41,11 @@ const calendarOptions = ref({
   dayMaxEvents: true,
   height: 'auto',
 
-  // Custom Event Render
+  // --- UPDATED EVENT RENDER ---
   eventContent: (arg: any) => {
     const appt = arg.event.extendedProps
+    // Check if we are in Month View
+    const isMonth = arg.view.type === 'dayGridMonth'
 
     // SAFE ACCESS to patient name
     let pName = 'Patient Inconnu'
@@ -52,14 +55,18 @@ const calendarOptions = ref({
 
     const eventColor = arg.event.backgroundColor || '#6B7280'
 
+    // Dynamic Text Colors: Dark for Month View (White BG), White for Week/Day View (Colored BG)
+    const titleClass = isMonth ? 'text-gray-900 font-semibold' : 'text-white font-bold'
+    const infoClass = isMonth ? 'text-gray-600' : 'text-white opacity-90'
+
     // Create HTML structure
     return {
       html: `
         <div class="flex items-center gap-1.5 p-0.5 overflow-hidden h-full">
           <div class="w-1.5 self-stretch rounded-full" style="background-color: ${eventColor}"></div>
           <div class="flex flex-col overflow-hidden">
-            <span class="text-xs font-bold truncate text-white leading-tight">${pName}</span>
-            <span class="text-[10px] opacity-90 truncate text-white leading-tight">
+            <span class="text-xs truncate ${titleClass} leading-tight">${pName}</span>
+            <span class="text-[10px] truncate ${infoClass} leading-tight">
                ${arg.timeText} ${appt.tsa ? '• TSA' : ''} ${appt.mi ? '• MI' : ''}
             </span>
           </div>
@@ -68,6 +75,10 @@ const calendarOptions = ref({
     }
   }
 })
+
+
+
+
 
 // --- Color Logic ---
 const getEventColor = (appt: any) => {
