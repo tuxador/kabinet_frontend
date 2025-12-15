@@ -58,18 +58,7 @@ async function loadTags() {
 }
 
 
-// async function loadWilayas() {
-//   const response = await axios.get('/wilayas')
-//   return response.data.wilayas
-// }
 
-// async function loadTags() {
-//   const response = await axios.get('/tags')
-//   return response.data.tags
-// }
-
-
-// stores/patient.ts - Updated addPatient
 async function addPatient(patientData: Omit<Patient, 'id' | 'slug' | 'created_at' | 'updated_at'>): Promise<void> {
   // Added: Validate & log input
   if (!patientData.first_name || !patientData.last_name) {

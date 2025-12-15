@@ -23,7 +23,7 @@ const expandedSections = ref({
   ordonnances: true,
   certificats: false,
   arrets: false,
-  stomatos: true // Open by default for visibility
+  stomatos: true
 })
 
 const toggleSection = (section: keyof typeof expandedSections.value) => {
@@ -69,7 +69,7 @@ const arretForm = ref({
   type: 'ARRET'
 })
 
-// Stomato (UPDATED)
+// Stomato (UPDATED with DOA)
 const stomatoForm = ref({
   id: null as number | null,
   date: today,
@@ -86,7 +86,10 @@ const stomatoForm = ref({
   avk_interruption: false,
   inr_cible: 2.5,
   lovenox: 4000,
-  atb: false
+  atb: false,
+  // New Fields
+  doa: false,
+  doa_drug: ''
 })
 
 // --- Helpers ---
@@ -130,8 +133,6 @@ const deleteItem = async (endpoint: string, id: number) => {
     toast.error('Erreur lors de la suppression.')
   }
 }
-
-
 
 // --- UI Helpers ---
 const getCertificatLabel = (type: string) => {
@@ -191,12 +192,13 @@ const resetStomatoForm = () => {
     avk_interruption: false,
     inr_cible: 2.5,
     lovenox: 4000,
-    atb: false
+    atb: false,
+    doa: false,
+    doa_drug: ''
   }
 }
 
 // --- CERTIFICAT ACTIONS ---
-
 const openEditCertificat = (cert: any) => {
   resetCertForm()
   certForm.value = {
@@ -236,7 +238,6 @@ const submitCertificat = async () => {
     console.error(e)
     toast.error("Erreur lors de l'enregistrement.")
   }
-
 }
 
 // --- ORDONNANCE ACTIONS ---
@@ -295,9 +296,6 @@ const submitOrdonnance = async () => {
     console.error(e)
     toast.error("Erreur lors de l'enregistrement.")
   }
-
-
-
 }
 
 // --- ARRET ACTIONS ---
@@ -378,7 +376,9 @@ const openEditStomato = (stomato: any) => {
     avk_interruption: stomato.avk_interruption || false,
     inr_cible: stomato.inr_cible || 2.5,
     lovenox: stomato.lovenox || 4000,
-    atb: stomato.atb || false
+    atb: stomato.atb || false,
+    doa: stomato.doa || false,
+    doa_drug: stomato.doa_drug || ''
   }
   showStomato.value = true
 }
@@ -403,7 +403,9 @@ const submitStomato = async () => {
       avk_interruption: stomatoForm.value.avk_interruption,
       inr_cible: stomatoForm.value.inr_cible,
       lovenox: stomatoForm.value.lovenox,
-      atb: stomatoForm.value.atb
+      atb: stomatoForm.value.atb,
+      doa: stomatoForm.value.doa,
+      doa_drug: stomatoForm.value.doa_drug
     }
 
     if (stomatoForm.value.id) {
@@ -414,7 +416,7 @@ const submitStomato = async () => {
 
     showStomato.value = false
     refresh()
-    toast.success('Demande de stomato  ajoutéé avec succès')
+    toast.success('Demande de stomato ajoutée avec succès')
   } catch (e) {
     console.error(e)
     toast.warn('Error saving Stomato record')
@@ -601,7 +603,6 @@ const removeMedicationLine = (index: number) => {
       </div>
     </section>
 
-
     <section class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       <div
         @click="toggleSection('stomatos')"
@@ -631,6 +632,7 @@ const removeMedicationLine = (index: number) => {
                   <span v-if="s.plavix" class="bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-medium">Plavix</span>
                   <span v-if="s.aspirine" class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-medium">Aspirine</span>
                   <span v-if="s.avk_interruption" class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-medium">Arrêt AVK</span>
+                  <span v-if="s.doa" class="bg-teal-100 text-teal-700 px-2 py-0.5 rounded font-medium">Sous AOD ({{ s.doa_drug }})</span>
                   <span v-if="s.atb" class="bg-green-100 text-green-700 px-2 py-0.5 rounded font-medium">ATB Prophy.</span>
                   <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded border border-gray-200">Infectieux: {{ s.infectious_risk }}</span>
                 </div>
@@ -709,7 +711,6 @@ const removeMedicationLine = (index: number) => {
             {{ certForm.id ? 'Modifier le certificat' : 'Nouveau certificat' }}
           </h3>
           <form @submit.prevent="submitCertificat">
-
             <div class="mb-4">
               <label class="label">Date</label>
               <input type="date" v-model="certForm.date" class="input" required />
@@ -879,6 +880,19 @@ const removeMedicationLine = (index: number) => {
                         <input type="checkbox" v-model="stomatoForm.aspirine" class="rounded text-indigo-600" />
                         <span class="text-sm text-gray-700">Sous Aspirine</span>
                      </label>
+                     <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" v-model="stomatoForm.doa" class="rounded text-teal-600 focus:ring-teal-500" />
+                            <span class="text-sm font-medium text-teal-700">Sous AOD</span>
+                        </label>
+                        <input
+                            v-if="stomatoForm.doa"
+                            type="text"
+                            v-model="stomatoForm.doa_drug"
+                            placeholder="Nom (ex: Xarelto)"
+                            class="input py-1 px-2 text-sm max-w-[150px]"
+                        />
+                     </div>
                   </div>
                   <div class="space-y-2">
                      <label class="flex items-center gap-2 cursor-pointer select-none">
@@ -916,7 +930,6 @@ const removeMedicationLine = (index: number) => {
         </div>
       </div>
 
-
     </teleport>
   </div>
 </template>
@@ -934,14 +947,12 @@ const removeMedicationLine = (index: number) => {
 .card { @apply bg-white rounded-xl shadow-sm p-4 border border-gray-100; }
 </style>
 
-
-
-
 <!-- <script setup lang="ts"> -->
 <!-- import { ref, computed } from 'vue' -->
 <!-- import axios from 'axios' -->
 <!-- import { format, differenceInDays, parseISO, addDays } from 'date-fns' -->
 <!-- import type { Patient } from '../types/patient' -->
+<!-- import { toast } from 'vue3-toastify'; -->
 <!-- import { Icon } from '@iconify/vue' -->
 
 <!-- const props = defineProps<{ -->
@@ -961,7 +972,7 @@ const removeMedicationLine = (index: number) => {
   <!-- ordonnances: true, -->
   <!-- certificats: false, -->
   <!-- arrets: false, -->
-  <!-- stomatos: false -->
+  <!-- stomatos: true // Open by default for visibility -->
 <!-- }) -->
 
 <!-- const toggleSection = (section: keyof typeof expandedSections.value) => { -->
@@ -1007,30 +1018,26 @@ const removeMedicationLine = (index: number) => {
   <!-- type: 'ARRET' -->
 <!-- }) -->
 
-<!-- // Stomato -->
+<!-- // Stomato (UPDATED) -->
 <!-- const stomatoForm = ref({ -->
+  <!-- id: null as number | null, -->
   <!-- date: today, -->
-  <!-- findings: '', // maps to diagnostic -->
-  <!-- treatment: '', // maps to atb_therapie -->
+  <!-- dentist: '', -->
+  <!-- dentist_adress: '', -->
+  <!-- salutation: 'CONFRERE', -->
+  <!-- diagnostic: '', -->
+  <!-- atb_therapie: 'Amoxicilline 2g 1h avant le geste', -->
   <!-- infectious_risk: 'FAIBLE', -->
   <!-- thrombotic_risk: 'FAIBLE', -->
   <!-- syncopal_risk: 'FAIBLE', -->
   <!-- plavix: false, -->
-  <!-- aspirine: false -->
+  <!-- aspirine: false, -->
+  <!-- avk_interruption: false, -->
+  <!-- inr_cible: 2.5, -->
+  <!-- lovenox: 4000, -->
+  <!-- atb: false -->
 <!-- }) -->
 
-<!-- const resetStomatoForm = () => { -->
-  <!-- stomatoForm.value = { -->
-    <!-- date: today, -->
-    <!-- findings: '', -->
-    <!-- treatment: '', -->
-    <!-- infectious_risk: 'FAIBLE', -->
-    <!-- thrombotic_risk: 'FAIBLE', -->
-    <!-- syncopal_risk: 'FAIBLE', -->
-    <!-- plavix: false, -->
-    <!-- aspirine: false -->
-  <!-- } -->
-<!-- } -->
 <!-- // --- Helpers --- -->
 <!-- const formatDate = (d: string | Date | null) => { -->
   <!-- if (!d) return 'N/A' -->
@@ -1058,6 +1065,18 @@ const removeMedicationLine = (index: number) => {
 <!-- const openPdf = (path: string) => { -->
   <!-- if (typeof window !== 'undefined') { -->
     <!-- window.open(getApiUrl(path), '_blank') -->
+  <!-- } -->
+<!-- } -->
+
+<!-- const deleteItem = async (endpoint: string, id: number) => { -->
+  <!-- if (!confirm('Supprimer cet élément ?')) return -->
+  <!-- try { -->
+    <!-- await axios.delete(`/${endpoint}/${id}`) -->
+    <!-- refresh() -->
+    <!-- toast.success('Élément supprimé.') -->
+  <!-- } catch (e) { -->
+    <!-- console.error(e) -->
+    <!-- toast.error('Erreur lors de la suppression.') -->
   <!-- } -->
 <!-- } -->
 
@@ -1104,6 +1123,27 @@ const removeMedicationLine = (index: number) => {
   <!-- } -->
 <!-- } -->
 
+<!-- const resetStomatoForm = () => { -->
+  <!-- stomatoForm.value = { -->
+    <!-- id: null, -->
+    <!-- date: today, -->
+    <!-- dentist: '', -->
+    <!-- dentist_adress: '', -->
+    <!-- salutation: 'CONFRERE', -->
+    <!-- diagnostic: '', -->
+    <!-- atb_therapie: 'Amoxicilline 2g 1h avant le geste', -->
+    <!-- infectious_risk: 'FAIBLE', -->
+    <!-- thrombotic_risk: 'FAIBLE', -->
+    <!-- syncopal_risk: 'FAIBLE', -->
+    <!-- plavix: false, -->
+    <!-- aspirine: false, -->
+    <!-- avk_interruption: false, -->
+    <!-- inr_cible: 2.5, -->
+    <!-- lovenox: 4000, -->
+    <!-- atb: false -->
+  <!-- } -->
+<!-- } -->
+
 <!-- // --- CERTIFICAT ACTIONS --- -->
 
 <!-- const openEditCertificat = (cert: any) => { -->
@@ -1140,10 +1180,12 @@ const removeMedicationLine = (index: number) => {
 
     <!-- showCert.value = false -->
     <!-- refresh() -->
+    <!-- toast.success('Certificat enregistré !') -->
   <!-- } catch (e) { -->
     <!-- console.error(e) -->
-    <!-- alert('Error saving certificat') -->
+    <!-- toast.error("Erreur lors de l'enregistrement.") -->
   <!-- } -->
+
 <!-- } -->
 
 <!-- // --- ORDONNANCE ACTIONS --- -->
@@ -1197,10 +1239,14 @@ const removeMedicationLine = (index: number) => {
     <!-- } -->
     <!-- showOrdo.value = false -->
     <!-- refresh() -->
+    <!-- toast.success('Ordonnance enregistrée !') -->
   <!-- } catch (e) { -->
     <!-- console.error(e) -->
-    <!-- alert('Error saving ordonnance') -->
+    <!-- toast.error("Erreur lors de l'enregistrement.") -->
   <!-- } -->
+
+
+
 <!-- } -->
 
 <!-- // --- ARRET ACTIONS --- -->
@@ -1236,7 +1282,7 @@ const removeMedicationLine = (index: number) => {
     <!-- const durationDays = differenceInDays(end, start) + 1 -->
 
     <!-- if (durationDays <= 0) { -->
-      <!-- alert('La date de fin doit être postérieure à la date de début.') -->
+      <!-- toast.warn('La date de fin doit être postérieure à la date de début.') -->
       <!-- return -->
     <!-- } -->
 
@@ -1254,45 +1300,75 @@ const removeMedicationLine = (index: number) => {
     <!-- } -->
     <!-- showArret.value = false -->
     <!-- refresh() -->
+    <!-- toast.success('Arrêt ajouté avec succès') -->
   <!-- } catch (e) { -->
     <!-- console.error(e) -->
-    <!-- alert('Erreur lors de la sauvegarde de l\'arrêt') -->
+    <!-- toast.error('Erreur lors de la sauvegarde de l\'arrêt') -->
   <!-- } -->
 <!-- } -->
 
-<!-- const createStomato = async () => { -->
+<!-- // --- STOMATO ACTIONS (UPDATED) --- -->
+
+<!-- const openEditStomato = (stomato: any) => { -->
+  <!-- resetStomatoForm() -->
+  <!-- stomatoForm.value = { -->
+    <!-- id: stomato.id, -->
+    <!-- date: stomato.stomato_date, -->
+    <!-- dentist: stomato.dentist || '', -->
+    <!-- dentist_adress: stomato.dentist_adress || '', -->
+    <!-- salutation: stomato.salutation || 'CONFRERE', -->
+    <!-- diagnostic: stomato.diagnostic || '', -->
+    <!-- atb_therapie: stomato.atb_therapie || '', -->
+    <!-- infectious_risk: stomato.infectious_risk || 'FAIBLE', -->
+    <!-- thrombotic_risk: stomato.thrombotic_risk || 'FAIBLE', -->
+    <!-- syncopal_risk: stomato.syncopal_risk || 'FAIBLE', -->
+    <!-- plavix: stomato.plavix || false, -->
+    <!-- aspirine: stomato.aspirine || false, -->
+    <!-- avk_interruption: stomato.avk_interruption || false, -->
+    <!-- inr_cible: stomato.inr_cible || 2.5, -->
+    <!-- lovenox: stomato.lovenox || 4000, -->
+    <!-- atb: stomato.atb || false -->
+  <!-- } -->
+  <!-- showStomato.value = true -->
+<!-- } -->
+
+<!-- const submitStomato = async () => { -->
   <!-- try { -->
     <!-- const payload = { -->
       <!-- patient_id: props.patient.id, -->
       <!-- stomato_date: stomatoForm.value.date, -->
-      <!-- diagnostic: stomatoForm.value.findings, -->
-      <!-- atb_therapie: stomatoForm.value.treatment, -->
+      <!-- diagnostic: stomatoForm.value.diagnostic, -->
+      <!-- dentist: stomatoForm.value.dentist, -->
+      <!-- dentist_adress: stomatoForm.value.dentist_adress, -->
+      <!-- salutation: stomatoForm.value.salutation, -->
+      <!-- atb_therapie: stomatoForm.value.atb_therapie, -->
+
       <!-- infectious_risk: stomatoForm.value.infectious_risk, -->
       <!-- thrombotic_risk: stomatoForm.value.thrombotic_risk, -->
       <!-- syncopal_risk: stomatoForm.value.syncopal_risk, -->
+
       <!-- plavix: stomatoForm.value.plavix, -->
       <!-- aspirine: stomatoForm.value.aspirine, -->
-      <!-- // Defaults -->
-      <!-- avk_interruption: false, -->
-      <!-- atb: false, -->
-      <!-- inr_cible: 1.0, -->
-      <!-- lovenox: 6000 -->
+      <!-- avk_interruption: stomatoForm.value.avk_interruption, -->
+      <!-- inr_cible: stomatoForm.value.inr_cible, -->
+      <!-- lovenox: stomatoForm.value.lovenox, -->
+      <!-- atb: stomatoForm.value.atb -->
     <!-- } -->
-    <!-- await axios.post('/stomatos/', payload) -->
+
+    <!-- if (stomatoForm.value.id) { -->
+      <!-- await axios.put(`/stomatos/${stomatoForm.value.id}`, payload) -->
+    <!-- } else { -->
+      <!-- await axios.post('/stomatos/', payload) -->
+    <!-- } -->
+
     <!-- showStomato.value = false -->
     <!-- refresh() -->
+    <!-- toast.success('Demande de stomato  ajoutéé avec succès') -->
   <!-- } catch (e) { -->
     <!-- console.error(e) -->
-    <!-- alert('Error creating Stomato record') -->
+    <!-- toast.warn('Error saving Stomato record') -->
   <!-- } -->
 <!-- } -->
-
-<!-- const deleteItem = async (endpoint: string, id: number) => { -->
-  <!-- if (!confirm('Supprimer cet élément ?')) return -->
-  <!-- try { await axios.delete(`/${endpoint}/${id}`); refresh() } catch (e) { alert('Error deleting') } -->
-<!-- } -->
-
-
 
 <!-- const addMedicationLine = () => { -->
   <!-- if (ordoForm.value.medications.length < 15) ordoForm.value.medications.push({ medoc: '', poso: '', qsp: '' }) -->
@@ -1311,11 +1387,7 @@ const removeMedicationLine = (index: number) => {
         <!-- class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none" -->
       <!-- > -->
         <!-- <div class="flex items-center gap-3"> -->
-          <!-- <Icon -->
-            <!-- icon="mdi:chevron-down" -->
-            <!-- class="w-6 h-6 text-gray-400 transition-transform duration-300" -->
-            <!-- :class="{ '-rotate-90': !expandedSections.ordonnances }" -->
-          <!-- /> -->
+          <!-- <Icon icon="mdi:chevron-down" class="w-6 h-6 text-gray-400" :class="{ '-rotate-90': !expandedSections.ordonnances }" /> -->
           <!-- <h2 class="text-xl font-bold text-gray-800">Ordonnances</h2> -->
           <!-- <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ ordonnances.length }}</span> -->
         <!-- </div> -->
@@ -1359,11 +1431,7 @@ const removeMedicationLine = (index: number) => {
         <!-- class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none" -->
       <!-- > -->
         <!-- <div class="flex items-center gap-3"> -->
-          <!-- <Icon -->
-            <!-- icon="mdi:chevron-down" -->
-            <!-- class="w-6 h-6 text-gray-400 transition-transform duration-300" -->
-            <!-- :class="{ '-rotate-90': !expandedSections.certificats }" -->
-          <!-- /> -->
+          <!-- <Icon icon="mdi:chevron-down" class="w-6 h-6 text-gray-400" :class="{ '-rotate-90': !expandedSections.certificats }" /> -->
           <!-- <h2 class="text-xl font-bold text-gray-800">Certificats médicaux</h2> -->
           <!-- <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ certificats.length }}</span> -->
         <!-- </div> -->
@@ -1378,8 +1446,7 @@ const removeMedicationLine = (index: number) => {
             <!-- <div class="flex justify-between items-start"> -->
               <!-- <div class="max-w-2xl"> -->
                 <!-- <div class="flex items-center gap-2 mb-2"> -->
-                  <!-- <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border" -->
-                    <!-- :class="getCertificatColor(c.type)"> -->
+                  <!-- <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border" :class="getCertificatColor(c.type)"> -->
                     <!-- {{ getCertificatLabel(c.type) }} -->
                   <!-- </span> -->
                   <!-- <p class="text-xs text-gray-500 flex items-center gap-1"> -->
@@ -1387,7 +1454,6 @@ const removeMedicationLine = (index: number) => {
                     <!-- {{ formatDate(c.certificat_date) }} -->
                   <!-- </p> -->
                 <!-- </div> -->
-
                 <!-- <div class="text-sm text-gray-700"> -->
                   <!-- <p v-if="c.type === 'APTE' || c.type === 'APTITUDE'" class="font-medium text-green-700"> -->
                     <!-- <Icon icon="mdi:check-circle" class="inline w-4 h-4 mr-1"/> -->
@@ -1402,12 +1468,10 @@ const removeMedicationLine = (index: number) => {
                     <!-- {{ c.declaration || 'Aucune déclaration.' }} -->
                   <!-- </p> -->
                 <!-- </div> -->
-
                 <!-- <p v-if="c.necessite" class="text-xs text-orange-600 font-medium mt-2 bg-orange-50 p-1.5 rounded inline-block"> -->
                   <!-- Nécessite: {{ c.necessite }} -->
                 <!-- </p> -->
               <!-- </div> -->
-
               <!-- <div class="flex gap-2"> -->
                 <!-- <button @click="openPdf(`certificats/api/patients/${props.patient.slug}/certificats/${c.id}`)" class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" title="PDF"> -->
                   <!-- <Icon icon="mdi:file-pdf-box" class="w-5 h-5" /> -->
@@ -1432,11 +1496,7 @@ const removeMedicationLine = (index: number) => {
         <!-- class="flex justify-between items-center px-6 py-4 cursor-pointer hover:bg-gray-50 transition-colors select-none" -->
       <!-- > -->
         <!-- <div class="flex items-center gap-3"> -->
-          <!-- <Icon -->
-            <!-- icon="mdi:chevron-down" -->
-            <!-- class="w-6 h-6 text-gray-400 transition-transform duration-300" -->
-            <!-- :class="{ '-rotate-90': !expandedSections.arrets }" -->
-          <!-- /> -->
+          <!-- <Icon icon="mdi:chevron-down" class="w-6 h-6 text-gray-400" :class="{ '-rotate-90': !expandedSections.arrets }" /> -->
           <!-- <h2 class="text-xl font-bold text-gray-800">Arrêts de travail</h2> -->
           <!-- <span class="text-sm bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ arrets.length }}</span> -->
         <!-- </div> -->
@@ -1451,7 +1511,6 @@ const removeMedicationLine = (index: number) => {
             <!-- <div class="absolute left-0 top-0 bottom-0 w-1.5" -->
               <!-- :class="a.type === 'PROLONGATION' ? 'bg-orange-500' : (a.type === 'REPRISE' ? 'bg-green-500' : 'bg-indigo-500')"> -->
             <!-- </div> -->
-
             <!-- <div class="flex justify-between items-start pl-4 pr-2 py-2"> -->
               <!-- <div> -->
                 <!-- <div class="flex items-center gap-3 mb-1"> -->
@@ -1517,15 +1576,20 @@ const removeMedicationLine = (index: number) => {
                   <!-- {{ formatDate(s.stomato_date) }} -->
                 <!-- </p> -->
                 <!-- <p class="font-medium text-gray-900"><span class="text-gray-500 font-normal">Diagnostic:</span> {{ s.diagnostic }}</p> -->
-                <!-- <div class="mt-2 flex gap-2 text-xs"> -->
-                  <!-- <span v-if="s.plavix" class="bg-pink-100 text-pink-700 px-2 py-0.5 rounded">Plavix</span> -->
-                  <!-- <span v-if="s.aspirine" class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Aspirine</span> -->
-                  <!-- <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded">Infectieux: {{ s.infectious_risk }}</span> -->
+                <!-- <div class="mt-2 flex flex-wrap gap-2 text-xs"> -->
+                  <!-- <span v-if="s.plavix" class="bg-pink-100 text-pink-700 px-2 py-0.5 rounded font-medium">Plavix</span> -->
+                  <!-- <span v-if="s.aspirine" class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded font-medium">Aspirine</span> -->
+                  <!-- <span v-if="s.avk_interruption" class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-medium">Arrêt AVK</span> -->
+                  <!-- <span v-if="s.atb" class="bg-green-100 text-green-700 px-2 py-0.5 rounded font-medium">ATB Prophy.</span> -->
+                  <!-- <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded border border-gray-200">Infectieux: {{ s.infectious_risk }}</span> -->
                 <!-- </div> -->
               <!-- </div> -->
               <!-- <div class="flex gap-2"> -->
                  <!-- <button @click="openPdf(`stomatos/api/patients/${props.patient.slug}/stomatos/${s.id}`)" class="btn-icon text-blue-600 bg-blue-50 hover:bg-blue-100" title="PDF"> -->
                   <!-- <Icon icon="mdi:file-pdf-box" class="w-5 h-5" /> -->
+                <!-- </button> -->
+                <!-- <button @click="openEditStomato(s)" class="btn-icon text-indigo-600 bg-indigo-50 hover:bg-indigo-100" title="Modifier"> -->
+                  <!-- <Icon icon="mdi:pencil" class="w-5 h-5" /> -->
                 <!-- </button> -->
                 <!-- <button @click="deleteItem('stomatos', s.id)" class="btn-icon text-red-600 bg-red-50 hover:bg-red-100" title="Supprimer"> -->
                   <!-- <Icon icon="mdi:trash-can" class="w-5 h-5" /> -->
@@ -1537,8 +1601,6 @@ const removeMedicationLine = (index: number) => {
         <!-- <p v-else class="text-gray-500 italic py-4 text-center">Aucun examen stomatologique.</p> -->
       <!-- </div> -->
     <!-- </section> -->
-
-
 
     <!-- <teleport to="body"> -->
 
@@ -1601,7 +1663,6 @@ const removeMedicationLine = (index: number) => {
               <!-- <label class="label">Date</label> -->
               <!-- <input type="date" v-model="certForm.date" class="input" required /> -->
             <!-- </div> -->
-
             <!-- <div class="mb-4"> -->
               <!-- <label class="label">Type de Certificat</label> -->
               <!-- <select v-model="certForm.type" class="input"> -->
@@ -1613,37 +1674,22 @@ const removeMedicationLine = (index: number) => {
                 <!-- <option value="POSTE">Aménagement de Poste</option> -->
               <!-- </select> -->
             <!-- </div> -->
-
             <!-- <div class="mb-4" v-if="certForm.type === 'APTE' || certForm.type === 'APTITUDE'"> -->
               <!-- <label class="label">Destinataire (Correspondant)</label> -->
               <!-- <input type="text" v-model="certForm.correspondant" class="input" placeholder="Ex: Médecin du travail..." /> -->
             <!-- </div> -->
-
             <!-- <div class="mb-4"> -->
               <!-- <label class="label">Constatations / Déclaration</label> -->
-              <!-- <textarea -->
-                <!-- v-model="certForm.declaration" -->
-                <!-- placeholder="Ex: Je soussigné... certifie que..." -->
-                <!-- class="input" -->
-                <!-- rows="3" -->
-              <!-- ></textarea> -->
+              <!-- <textarea v-model="certForm.declaration" placeholder="Ex: Je soussigné... certifie que..." class="input" rows="3"></textarea> -->
             <!-- </div> -->
-
             <!-- <div class="mb-4"> -->
               <!-- <label class="label">Nécessité (Repos, soins...)</label> -->
-              <!-- <textarea -->
-                <!-- v-model="certForm.necessite" -->
-                <!-- placeholder="Ex: un repos de 15 jours..." -->
-                <!-- class="input" -->
-                <!-- rows="2" -->
-              <!-- ></textarea> -->
+              <!-- <textarea v-model="certForm.necessite" placeholder="Ex: un repos de 15 jours..." class="input" rows="2"></textarea> -->
             <!-- </div> -->
-
             <!-- <div class="mb-4"> -->
               <!-- <label class="label">Formule de fin</label> -->
               <!-- <input type="text" v-model="certForm.closing" class="input" /> -->
             <!-- </div> -->
-
             <!-- <div class="mt-5 flex justify-end gap-3"> -->
               <!-- <button type="button" @click="showCert = false" class="btn-secondary">Annuler</button> -->
               <!-- <button type="submit" class="btn-primary"> -->
@@ -1700,77 +1746,124 @@ const removeMedicationLine = (index: number) => {
         <!-- </div> -->
       <!-- </div> -->
 
-
       <!-- <div v-if="showStomato" class="modal-overlay" @click.self="showStomato = false"> -->
-        <!-- <div class="modal-card"> -->
-          <!-- <h3 class="text-lg font-bold mb-4">Nouvel examen stomatologique</h3> -->
-          <!-- <form @submit.prevent="createStomato"> -->
+        <!-- <div class="modal-card max-w-4xl max-h-[90vh] overflow-y-auto"> -->
+          <!-- <div class="flex justify-between items-center mb-6 pb-4 border-b"> -->
+            <!-- <h3 class="text-xl font-bold text-gray-800"> -->
+              <!-- {{ stomatoForm.id ? 'Modifier Soins Dentaires' : 'Nouvelle Demande de Soins' }} -->
+            <!-- </h3> -->
+            <!-- <button @click="showStomato = false"><Icon icon="mdi:close" class="w-6 h-6 text-gray-400 hover:text-gray-600"/></button> -->
+          <!-- </div> -->
 
-            <!-- <div class="mb-4"> -->
-              <!-- <label class="block text-sm font-medium text-gray-700 mb-1">Date</label> -->
-              <!-- <input type="date" v-model="stomatoForm.date" class="input" required /> -->
+          <!-- <form @submit.prevent="submitStomato" class="space-y-6 px-1"> -->
+
+            <!-- <div class="grid grid-cols-2 gap-4"> -->
+              <!-- <div> -->
+                <!-- <label class="label">Date</label> -->
+                <!-- <input type="date" v-model="stomatoForm.date" class="input" required /> -->
+              <!-- </div> -->
+              <!-- <div> -->
+                <!-- <label class="label">Salutation</label> -->
+                <!-- <select v-model="stomatoForm.salutation" class="input"> -->
+                  <!-- <option value="CONFRERE">Cher Confrère</option> -->
+                  <!-- <option value="CONSOEUR">Chère Consœur</option> -->
+                  <!-- <option value="AMI">Cher Ami</option> -->
+                  <!-- <option value="MAITRE">Cher Maître</option> -->
+                <!-- </select> -->
+              <!-- </div> -->
             <!-- </div> -->
 
-            <!-- <div class="mb-4"> -->
-               <!-- <label class="block text-sm font-medium text-gray-700 mb-1">Diagnostic</label> -->
-               <!-- <textarea v-model="stomatoForm.findings" placeholder="Diagnostic / Constatations" required class="input" rows="2"></textarea> -->
+            <!-- <div class="grid grid-cols-2 gap-4"> -->
+              <!-- <div> -->
+                <!-- <label class="label">Dentiste (Nom)</label> -->
+                <!-- <input type="text" v-model="stomatoForm.dentist" class="input" placeholder="Dr X..." /> -->
+              <!-- </div> -->
+              <!-- <div> -->
+                <!-- <label class="label">Adresse Dentiste</label> -->
+                <!-- <input type="text" v-model="stomatoForm.dentist_adress" class="input" placeholder="Cabinet..." /> -->
+              <!-- </div> -->
             <!-- </div> -->
 
-            <!-- <div class="mb-4"> -->
-               <!-- <label class="block text-sm font-medium text-gray-700 mb-1">Traitement / CAT</label> -->
-               <!-- <textarea v-model="stomatoForm.treatment" placeholder="Traitement..." class="input" rows="2"></textarea> -->
+            <!-- <div> -->
+               <!-- <label class="label">Diagnostic Cardiovasculaire</label> -->
+               <!-- <input type="text" v-model="stomatoForm.diagnostic" placeholder="Ex: HTA, Valvulopathie..." class="input" /> -->
             <!-- </div> -->
 
-            <!-- <div class="flex gap-4 mb-4 bg-gray-50 p-3 rounded-lg"> -->
-              <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
-                <!-- <input type="checkbox" v-model="stomatoForm.plavix" class="text-indigo-600 rounded focus:ring-indigo-500"> -->
-                <!-- <span class="text-sm font-medium text-gray-700">Plavix</span> -->
-              <!-- </label> -->
-              <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
-                <!-- <input type="checkbox" v-model="stomatoForm.aspirine" class="text-indigo-600 rounded focus:ring-indigo-500"> -->
-                <!-- <span class="text-sm font-medium text-gray-700">Aspirine</span> -->
-              <!-- </label> -->
-            <!-- </div> -->
-
-            <!-- <div class="grid grid-cols-3 gap-4 mb-4"> -->
-               <!-- <div> -->
-                 <!-- <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Infectieux</label> -->
-                 <!-- <select v-model="stomatoForm.infectious_risk" class="input text-sm p-1"> -->
-                    <!-- <option value="FAIBLE">Faible</option> -->
-                    <!-- <option value="MODERE">Modéré</option> -->
-                    <!-- <option value="IMPORTANT">Important</option> -->
-                 <!-- </select> -->
+            <!-- <div class="bg-gray-50 p-4 rounded-lg border border-gray-200"> -->
+               <!-- <h4 class="text-sm font-bold text-gray-700 uppercase mb-3 flex items-center gap-2">Evaluation des Risques</h4> -->
+               <!-- <div class="grid grid-cols-3 gap-4 mb-4"> -->
+                  <!-- <div> -->
+                    <!-- <label class="label text-xs">Infectieux</label> -->
+                    <!-- <select v-model="stomatoForm.infectious_risk" class="input text-sm p-2"> -->
+                        <!-- <option value="FAIBLE">Faible</option> -->
+                        <!-- <option value="MODERE">Modéré</option> -->
+                        <!-- <option value="IMPORTANT">Important</option> -->
+                    <!-- </select> -->
+                  <!-- </div> -->
+                  <!-- <div> -->
+                    <!-- <label class="label text-xs">Thrombotique</label> -->
+                    <!-- <select v-model="stomatoForm.thrombotic_risk" class="input text-sm p-2"> -->
+                        <!-- <option value="FAIBLE">Faible</option> -->
+                        <!-- <option value="MODERE">Modéré</option> -->
+                        <!-- <option value="IMPORTANT">Important</option> -->
+                    <!-- </select> -->
+                  <!-- </div> -->
+                  <!-- <div> -->
+                    <!-- <label class="label text-xs">Syncopal</label> -->
+                    <!-- <select v-model="stomatoForm.syncopal_risk" class="input text-sm p-2"> -->
+                        <!-- <option value="FAIBLE">Faible</option> -->
+                        <!-- <option value="MODERE">Modéré</option> -->
+                        <!-- <option value="IMPORTANT">Important</option> -->
+                    <!-- </select> -->
+                  <!-- </div> -->
                <!-- </div> -->
-               <!-- <div> -->
-                 <!-- <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Thrombotique</label> -->
-                 <!-- <select v-model="stomatoForm.thrombotic_risk" class="input text-sm p-1"> -->
-                    <!-- <option value="FAIBLE">Faible</option> -->
-                    <!-- <option value="MODERE">Modéré</option> -->
-                    <!-- <option value="IMPORTANT">Important</option> -->
-                 <!-- </select> -->
-               <!-- </div> -->
-               <!-- <div> -->
-                 <!-- <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Syncopal</label> -->
-                 <!-- <select v-model="stomatoForm.syncopal_risk" class="input text-sm p-1"> -->
-                    <!-- <option value="FAIBLE">Faible</option> -->
-                    <!-- <option value="MODERE">Modéré</option> -->
-                    <!-- <option value="IMPORTANT">Important</option> -->
-                 <!-- </select> -->
+
+               <!-- <div class="grid grid-cols-2 gap-4"> -->
+                  <!-- <div class="space-y-2"> -->
+                     <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
+                        <!-- <input type="checkbox" v-model="stomatoForm.plavix" class="rounded text-indigo-600" /> -->
+                        <!-- <span class="text-sm text-gray-700">Sous Plavix</span> -->
+                     <!-- </label> -->
+                     <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
+                        <!-- <input type="checkbox" v-model="stomatoForm.aspirine" class="rounded text-indigo-600" /> -->
+                        <!-- <span class="text-sm text-gray-700">Sous Aspirine</span> -->
+                     <!-- </label> -->
+                  <!-- </div> -->
+                  <!-- <div class="space-y-2"> -->
+                     <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
+                        <!-- <input type="checkbox" v-model="stomatoForm.avk_interruption" class="rounded text-red-600" /> -->
+                        <!-- <span class="text-sm font-medium text-red-700">Arrêt AVK Nécessaire</span> -->
+                     <!-- </label> -->
+                     <!-- <label class="flex items-center gap-2 cursor-pointer select-none"> -->
+                        <!-- <input type="checkbox" v-model="stomatoForm.atb" class="rounded text-green-600" /> -->
+                        <!-- <span class="text-sm font-medium text-green-700">Antibioprophylaxie Requise</span> -->
+                     <!-- </label> -->
+                  <!-- </div> -->
                <!-- </div> -->
             <!-- </div> -->
 
-            <!-- <div class="mt-5 flex gap-3"> -->
-              <!-- <button type="submit" class="btn-primary">Enregistrer</button> -->
+            <!-- <div class="grid grid-cols-2 gap-4"> -->
+              <!-- <div v-if="stomatoForm.avk_interruption || stomatoForm.thrombotic_risk !== 'FAIBLE'"> -->
+                <!-- <label class="label">Relais Lovenox (UI)</label> -->
+                <!-- <input type="number" v-model.number="stomatoForm.lovenox" class="input" step="2000" /> -->
+                <!-- <label class="label mt-2">INR Cible</label> -->
+                <!-- <input type="number" v-model.number="stomatoForm.inr_cible" class="input" step="0.5" /> -->
+              <!-- </div> -->
+              <!-- <div class="col-span-2"> -->
+                 <!-- <label class="label">Protocole Antibiotique</label> -->
+                 <!-- <textarea v-model="stomatoForm.atb_therapie" placeholder="Ex: Amoxicilline 2g 1h avant..." class="input" rows="2"></textarea> -->
+              <!-- </div> -->
+            <!-- </div> -->
+
+            <!-- <div class="mt-6 flex justify-end gap-3 pt-4 border-t"> -->
               <!-- <button type="button" @click="showStomato = false" class="btn-secondary">Annuler</button> -->
+              <!-- <button type="submit" class="btn-primary"> -->
+                <!-- {{ stomatoForm.id ? 'Mettre à jour' : 'Créer' }} -->
+              <!-- </button> -->
             <!-- </div> -->
           <!-- </form> -->
         <!-- </div> -->
       <!-- </div> -->
-
-
-
-
-
 
 
     <!-- </teleport> -->
@@ -1780,37 +1873,6 @@ const removeMedicationLine = (index: number) => {
 <!-- <style scoped> -->
 <!-- @reference '../style.css'; -->
 
-<!-- .label { -->
-  <!-- @apply block text-sm font-medium text-gray-700 mb-1; -->
-<!-- } -->
-<!-- .btn-icon { -->
-  <!-- @apply p-2 rounded-lg transition-colors duration-200; -->
-<!-- } -->
-
-<!-- @layer utilities { -->
-  <!-- .card { -->
-    <!-- @apply bg-white rounded-xl shadow-sm p-4 border border-gray-100; -->
-  <!-- } -->
-  <!-- .btn-primary { -->
-    <!-- @apply bg-indigo-600 text-white px-5 py-2 rounded-lg font-medium hover:bg-indigo-700 transition; -->
-  <!-- } -->
-  <!-- .btn-delete { -->
-    <!-- @apply bg-red-100 text-red-700 px-4 py-1.5 rounded text-sm font-medium hover:bg-red-200 transition; -->
-  <!-- } -->
-  <!-- .btn-secondary { -->
-    <!-- @apply bg-gray-200 text-gray-800 px-5 py-2 rounded-lg font-medium hover:bg-gray-300 transition; -->
-  <!-- } -->
-  <!-- .input { -->
-    <!-- @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500; -->
-  <!-- } -->
-  <!-- .modal-overlay { -->
-    <!-- @apply fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4; -->
-  <!-- } -->
-  <!-- .modal-card { -->
-    <!-- @apply bg-white rounded-2xl p-8 w-full max-w-lg shadow-2xl; -->
-  <!-- } -->
-<!-- } -->
-
 <!-- .label { @apply block text-sm font-medium text-gray-700 mb-1; } -->
 <!-- .input { @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500; } -->
 <!-- .btn-primary { @apply bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-medium hover:bg-indigo-700 transition; } -->
@@ -1819,6 +1881,5 @@ const removeMedicationLine = (index: number) => {
 <!-- .modal-overlay { @apply fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4; } -->
 <!-- .modal-card { @apply bg-white rounded-2xl p-8 w-full max-w-lg shadow-2xl; } -->
 <!-- .card { @apply bg-white rounded-xl shadow-sm p-4 border border-gray-100; } -->
-
 <!-- </style> -->
 
